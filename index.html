@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="app-version" content="20261106161556">
+<meta name="app-version" content="20261129090000">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
@@ -285,7 +285,7 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
     <summary>قواعد ثابتة</summary>
     <ul>
       <li>ابدأ كل يوم تمرين بالإحماء (Warm-up) الموجود أعلى اليوم.</li>
-      <li>الراحة دقيقة ونصف بعد التمرين المنفرد، ودقيقة واحدة بعد كل مجموعة داخل الزوج المتناوب. وفي الحد الأدنى 45 ثانية بعد كل مجموعة، والتمارين فيه أزواج متناوبة أيضًا. يتبدل زر المؤقت تلقائيًا بحسب المجموعة التي تسجلها.</li>
+      <li>الراحة دقيقة ونصف بعد التمرين المنفرد، ودقيقة واحدة بعد كل مجموعة داخل الزوج المتناوب. وفي الحد الأدنى (A وB وC) Circuit: دورتان، وراحة 30 ثانية بين التمارين و90 ثانية بين الدورتين. يتبدل زر المؤقت تلقائيًا بحسب المجموعة التي تسجلها.</li>
       <li>في الأزواج: مجموعة من التمرين الأول ثم مجموعة من الثاني، وهكذا. فإن اختل التكنيك أو ضاق نفَسك فأطل الراحة.</li>
       <li>Space يبدأ المؤقت أو يوقفه مؤقتًا ثم يستأنفه، وEsc يوقفه ويعيده إلى البداية.</li>
       <li>أنهِ كل مجموعة وأنت قادر على 1 إلى 3 تكرارات إضافية، فلا تصل إلى الفشل.</li>
@@ -478,8 +478,18 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
 
   function el(tag,cls,txt){var e=document.createElement(tag); if(cls)e.className=cls; if(txt!=null)e.textContent=txt; return e;}
   function isMin(ds){ return load("tr:"+ds+":mode")==="min"; }
+  // Circuit trial (minimum A/B/C days): one set of each exercise in order, 2 rounds. Review on 13 Dec.
+  var CIRCUIT_FROM="2026-11-29", CIRC_REST=30, CIRC_ROUND_REST=90;
+  var CIRCUIT={
+    "Full Body A":["dbRow","pushup","tempoSquat","plank"],
+    "Full Body B":["dbRow","bridge","pike","tempoSquat"],
+    "Full Body C":["dbRow","pushup","slRdl","plank"]
+  };
+  function isCircuit(p,ds){ return isMin(ds)&&ds>=CIRCUIT_FROM&&!!CIRCUIT[p.name]&&KNEE_DATES.indexOf(ds)<0; }
   function dayItems(p,ds){
     if(p.kind==="train"&&KNEE_DATES.indexOf(ds)>=0) return KNEE_ITEMS;
+    if(isCircuit(p,ds)) return CIRCUIT[p.name].map(function(id){
+      var it=MIN_ITEMS[p.name].filter(function(x){return x[0]===id;})[0]; return [it[0],it[1],it[2],it[3],"circ"]; });
     if(isMin(ds)&&MIN_ITEMS[p.name]) return MIN_ITEMS[p.name];
     return p.items;
   }
@@ -655,7 +665,9 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
       var prevPid=idx>0?(items[idx-1][4]||""):"";
       var nextPid=idx+1<items.length?(items[idx+1][4]||""):"";
       var ex=el("div","ex"+(pid?" paired":""));
-      if(pid&&pid!==prevPid) ex.appendChild(el("div","pairlbl","زوج متناوب: مجموعة من كل تمرين بالتناوب، وراحة "+(min?"0:45":"1:00")+" بعد كل مجموعة"));
+      var circ=pid==="circ";
+      if(circ&&pid!==prevPid) ex.appendChild(el("div","pairlbl","Circuit: مجموعة من كل تمرين بالترتيب ثم أعد (دورتان). راحة 0:30 بين التمارين و1:30 بين الدورتين. قلّل المدة من الراحة لا من التكرار."));
+      if(!circ&&pid&&pid!==prevPid) ex.appendChild(el("div","pairlbl","زوج متناوب: مجموعة من كل تمرين بالتناوب، وراحة "+(min?"0:45":"1:00")+" بعد كل مجموعة"));
       var r=el("div","row"); var nm=el("div","name"); nm.appendChild(link(id)); r.appendChild(nm);
       var tipBox=null;
       if(EX[id].tip){
@@ -683,7 +695,7 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
         var by={L:[],R:[]};
         ["L","R"].forEach(function(s){
           var row=el("div","sets"); row.appendChild(el("span","side",s));
-          for(var i=1;i<=sets;i++){var inp=input(k+s+i,"#"+i,rangeMax(tgt)); inp.dataset.ex=EX[id].n; if(min) inp.dataset.min="1"; if(pid){inp.dataset.pair="1"; inp.dataset.pid=pid;} by[s].push(inp); row.appendChild(inp);}
+          for(var i=1;i<=sets;i++){var inp=input(k+s+i,"#"+i,rangeMax(tgt)); inp.dataset.ex=EX[id].n; if(min) inp.dataset.min="1"; if(pid){inp.dataset.pair="1"; inp.dataset.pid=pid;} if(circ) inp.dataset.rest=(!nextPid&&i<sets)?CIRC_ROUND_REST:CIRC_REST; by[s].push(inp); row.appendChild(inp);}
           ex.appendChild(row);
         });
         seqs=[by.L,by.R];
@@ -692,7 +704,7 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
         var row=el("div","sets");
         if(type==="s") row.appendChild(el("span","side","sec"));
         if(type==="m") row.appendChild(el("span","side","min"));
-        for(var i=1;i<=sets;i++){var inp=input(k+i,type==="m"?"":"#"+i,type==="m"?0:rangeMax(tgt)); inp.dataset.ex=EX[id].n; if(min) inp.dataset.min="1"; if(pid){inp.dataset.pair="1"; inp.dataset.pid=pid;} seq.push(inp); units.push([inp]); row.appendChild(inp);}
+        for(var i=1;i<=sets;i++){var inp=input(k+i,type==="m"?"":"#"+i,type==="m"?0:rangeMax(tgt)); inp.dataset.ex=EX[id].n; if(min) inp.dataset.min="1"; if(pid){inp.dataset.pair="1"; inp.dataset.pid=pid;} if(circ) inp.dataset.rest=(!nextPid&&i<sets)?CIRC_ROUND_REST:CIRC_REST; seq.push(inp); units.push([inp]); row.appendChild(inp);}
         ex.appendChild(row);
         if(id==="plank") ex.appendChild(plankTimer(seq));
         seqs=[seq];
@@ -859,7 +871,7 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
       var fd=load(pre+"e:food").trim(); if(fd) lines.push("Food:\n"+fd);
       var dur=durationFor(ds); if(dur) lines.push("Duration: "+dur);
       var n=load(pre+"note").trim(); if(n) lines.push("Notes: "+n);
-      if(lines.length>1&&isMin(ds)) lines.splice(1,0,"Mode: minimum (<= 30 min)");
+      if(lines.length>1&&isMin(ds)) lines.splice(1,0,"Mode: minimum (<= 30 min)"+(isCircuit(p,ds)?", circuit":""));
       if(lines.length===1) lines.push("(لا نتائج مسجلة)");
       return lines.join("\n");
   }
@@ -1257,7 +1269,7 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
   // The preset follows the set you are logging: minimum day = 0:45, inside an alternating pair = 1:00, otherwise 1:30
   function pickRest(e){
     var t=e.target; if(!t||!t.matches||!t.matches(".sets input")) return;
-    var ms=t.dataset.min?REST_MIN:t.dataset.pair?REST_PAIR:REST_SOLO; if(ms===REST) return;
+    var ms=t.dataset.rest?t.dataset.rest*1000:t.dataset.min?REST_MIN:t.dataset.pair?REST_PAIR:REST_SOLO; if(ms===REST) return;
     REST=ms; if(state==="idle") setIdle(tEl.classList.contains("done"));
   }
   document.addEventListener("focusin",pickRest);
