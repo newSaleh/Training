@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="app-version" content="20261201130000">
+<meta name="app-version" content="20261203130000">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
@@ -291,7 +291,7 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
       <li>أنهِ كل مجموعة وأنت قادر على 1 إلى 3 تكرارات إضافية، فلا تصل إلى الفشل.</li>
       <li>في تمارين الرجل الواحدة ابدأ باليسرى (L)، وعددها هو الذي يحدد عدد اليمنى (R).</li>
       <li>في نهاية التمرين اضغط «توقف» في الأعلى، ثم «نسخ النتائج» والصقها في المحادثة.</li>
-      <li>المقاومة 3 أيام: الأحد (A) والثلاثاء (B) والخميس (C). بقية الأيام مشي فقط بلا جلسة في البيت. اضغط «تم» عند إنهاء الجلسة.</li>
+      <li>من 6 ديسمبر (تجربة حتى 13 ديسمبر): مقاومة قصيرة نحو 10 دقائق من الأحد إلى الخميس، تمرينان بالتناوب، والجمعة والسبت مشي فقط. والمشي يومي. اضغط «تم» عند إنهاء الجلسة.</li>
       <li>القياسات يوم الأحد: البطن كل أسبوع، والمرونة كل أسبوعين.</li>
       <li>ما تكتبه يُحفظ تلقائيًا في هذا المتصفح فقط.</li>
     </ul>
@@ -401,6 +401,19 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
     {name:"Walk",kind:"rest",walkOnly:1,items:[]},
     {name:"Walk",kind:"rest",walkOnly:1,items:[]}
   ];
+  // Short split trial (from 6 Dec, review 13 Dec): 5 days x ~10 min, two exercises alternated, 40 s rest
+  var SPLIT_FROM="2026-12-06";
+  var RW=["dbRow",2,"10–12 / arm","lr","sp"];
+  var SPLIT=[
+    {name:"Row + Squat",kind:"train",split:1,items:[RW,["tempoSquat",3,"10–12","r","sp"]]},
+    {name:"Push-up + Plank",kind:"train",split:1,items:[["pushup",3,"8–15","r","sp"],["plank",3,"75–90 sec","s","sp"]]},
+    {name:"Row + Pike",kind:"train",split:1,items:[RW,["pike",3,"10–12","r","sp"]]},
+    {name:"Squat + Bridge",kind:"train",split:1,items:[["tempoSquat",3,"10–12","r","sp"],["bridge",3,"12–15","r","sp"]]},
+    {name:"Row + Push-up",kind:"train",split:1,items:[RW,["pushup",3,"8–15","r","sp"]]},
+    {name:"Walk",kind:"rest",walkOnly:1,items:[]},
+    {name:"Walk",kind:"rest",walkOnly:1,items:[]}
+  ];
+  function planAt(ds,dow){ return ds>=SPLIT_FROM?SPLIT[dow]:PLAN[dow]; }
   // أيام الألم المؤقت: تُستبدل تمارين القوة بنسخة بلا ضغط على الركبة (أضف تاريخًا أو احذفه)
   var KNEE_DATES=[];
   var KNEE_ITEMS=[["pushup",3,"8–15","r","a"],["dbRow",3,"10–12 / arm","lr","a"],
@@ -478,7 +491,7 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
 
   function el(tag,cls,txt){var e=document.createElement(tag); if(cls)e.className=cls; if(txt!=null)e.textContent=txt; return e;}
   function isMin(ds){ var v=load("tr:"+ds+":mode"); if(v) return v==="min";
-    return ds>="2026-11-30"&&PLAN[new Date(ds+"T00:00:00").getDay()].kind==="train"; }
+    return ds>="2026-11-30"&&planAt(ds,new Date(ds+"T00:00:00").getDay()).kind==="train"; }
   // Circuit trial (minimum A/B/C days): one set of each exercise in order, 2 rounds. Review on 13 Dec.
   var CIRCUIT_FROM="2026-11-29", CIRC_REST=30, CIRC_ROUND_REST=90;
   var CIRCUIT={
@@ -500,8 +513,9 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
   // this week: extended strength sessions fully done, and strength days still ahead (not done yet)
   var WK_EXT=0, WK_LEFT=0;
   (function(){ var w0=new Date(today); w0.setDate(today.getDate()-tdow+WOFF*7);
-    for(var q=0;q<7;q++){ if(PLAN[q].kind!=="train") continue;
+    for(var q=0;q<7;q++){
       var dq=new Date(w0); dq.setDate(w0.getDate()+q); var dsq=iso(dq), pr="tr:"+dsq+":";
+      if(planAt(dsq,q).kind!=="train") continue;
       if(!isMin(dsq)&&load(pr+"am")&&load(pr+"wk")&&load(pr+"post")) WK_EXT++;
       else if(WOFF===0&&q>=tdow&&!load(pr+"wk")) WK_LEFT++; } })();
 
@@ -604,10 +618,10 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
     nav.appendChild(next); nav.appendChild(lab); nav.appendChild(prev);
     root.appendChild(nav);
   })();
-  PLAN.forEach(function(p,dow){
+  PLAN.forEach(function(p0,dow){
     var date=new Date(today); date.setDate(today.getDate()-tdow+dow+WOFF*7);
     var isT=(WOFF===0&&dow===tdow);
-    var ds=iso(date);
+    var ds=iso(date), p=planAt(ds,dow);
     var pre="tr:"+ds+":";
     var card=el("div","day"+(p.kind==="rest"?" rest":p.kind==="cardio"?" cardio":"")+(isT?" today":""));
     card.id=(WOFF===0?"day-":"wday-")+dow;
@@ -617,7 +631,7 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
     left.appendChild(el("span","d",date.getDate()+"/"+(date.getMonth()+1)));
     if(isT) left.appendChild(el("span","badge","اليوم"));
     var min=isMin(ds);
-    var right=el("span"); right.appendChild(el("span","tag",p.name+(min?" · Min":""))); right.appendChild(el("span","chev","▼"));
+    var right=el("span"); right.appendChild(el("span","tag",p.name+(min&&!p.split?" · Min":""))); right.appendChild(el("span","chev","▼"));
     head.appendChild(left); head.appendChild(right);
     card.appendChild(head);
     card.classList.add("collapsed");
@@ -626,7 +640,7 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
     // One daily session done in one go: warm-up (morning routine) → workout / cardio → stretch / flexibility
     var sKeys=[pre+"am"]; if(p.kind!=="rest") sKeys.push(pre+"wk"); sKeys.push(p.kind==="train"?pre+"post":pre+"flex");
     var sess=el("div","ex routine wkbox sess rcol"); var sh=el("div","row");
-    var stt=el("div","rtitle",(p.kind==="train"?"جلسة اليوم: إحماء ← تمرين ← إطالة":p.kind==="cardio"?"جلسة اليوم: إحماء ← كارديو ← مرونة":"جلسة اليوم: إحماء ← مرونة")+(min?" (حد أدنى ≤ 30 د)":""));
+    var stt=el("div","rtitle",(p.kind==="train"?"جلسة اليوم: إحماء ← تمرين ← إطالة":p.kind==="cardio"?"جلسة اليوم: إحماء ← كارديو ← مرونة":"جلسة اليوم: إحماء ← مرونة")+(p.split?" (≈ 10 د)":min?" (حد أدنى ≤ 30 د)":""));
     stt.appendChild(el("span","rchev","▼")); sh.appendChild(stt); sess.appendChild(sh);
     var sDone=el("button","sec rdone",""); sDone.type="button";
     function sAll(){ return sKeys.every(function(k){ return !!load(k); }); }
@@ -647,7 +661,7 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
       });
       mbar.appendChild(b);
     });
-    sess.insertBefore(mbar,sBody);
+    sess.insertBefore(mbar,sBody); if(p.split) mbar.style.display="none";
     sess.insertBefore(el("div","ar","الحد الأدنى هو الأساس كل يوم، والموسع إضافة حين يتسع الوقت (موسعة هذا الأسبوع: "+WK_EXT+"). ارفع الحمل في أي وضع إذا كان الجهد 6 من 10 أو أقل. الثوابت اليومية: بروتين 80 غ فأكثر، بلا حلويات، عجز سعرات، خطوات 8000 (ولا أقل من 6000)."),sBody);
     sBody.appendChild(el("div","shd",min?"1. الإحماء (≈ 3 دقائق)":"1. الإحماء: روتين الصباح (≈ 5 دقائق)"));
     routine(sBody,null,"",min?MIN_MORNING:MORNING,pre+"am",ds,false,true);
@@ -670,8 +684,9 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
       var prevPid=idx>0?(items[idx-1][4]||""):"";
       var nextPid=idx+1<items.length?(items[idx+1][4]||""):"";
       var ex=el("div","ex"+(pid?" paired":""));
-      var circ=pid==="circ";
-      if(circ&&pid!==prevPid) ex.appendChild(el("div","pairlbl","Circuit: مجموعة من كل تمرين بالترتيب ثم أعد (دورتان). راحة 0:30 بين التمارين و1:30 بين الدورتين. قلّل المدة من الراحة لا من التكرار."));
+      var circ=pid==="circ"||pid==="sp";
+      if(pid==="sp"&&pid!==prevPid) ex.appendChild(el("div","pairlbl","بالتناوب: مجموعة من كل تمرين ثم أعد (3 دورات، وRow دورتان فقط). راحة 0:40 بعد كل مجموعة."));
+      if(pid==="circ"&&pid!==prevPid) ex.appendChild(el("div","pairlbl","Circuit: مجموعة من كل تمرين بالترتيب ثم أعد (دورتان). راحة 0:30 بين التمارين و1:30 بين الدورتين. قلّل المدة من الراحة لا من التكرار."));
       if(!circ&&pid&&pid!==prevPid) ex.appendChild(el("div","pairlbl","زوج متناوب: مجموعة من كل تمرين بالتناوب، وراحة "+(min?"0:45":"1:00")+" بعد كل مجموعة"));
       var r=el("div","row"); var nm=el("div","name"); nm.appendChild(link(id)); r.appendChild(nm);
       var tipBox=null;
@@ -700,7 +715,7 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
         var by={L:[],R:[]};
         ["L","R"].forEach(function(s){
           var row=el("div","sets"); row.appendChild(el("span","side",s));
-          for(var i=1;i<=sets;i++){var inp=input(k+s+i,"#"+i,rangeMax(tgt)); inp.dataset.ex=EX[id].n; if(min) inp.dataset.min="1"; if(pid){inp.dataset.pair="1"; inp.dataset.pid=pid;} if(circ) inp.dataset.rest=(!nextPid&&i<sets)?CIRC_ROUND_REST:CIRC_REST; by[s].push(inp); row.appendChild(inp);}
+          for(var i=1;i<=sets;i++){var inp=input(k+s+i,"#"+i,rangeMax(tgt)); inp.dataset.ex=EX[id].n; if(min) inp.dataset.min="1"; if(pid){inp.dataset.pair="1"; inp.dataset.pid=pid;} if(circ) inp.dataset.rest=pid==="sp"?40:((!nextPid&&i<sets)?CIRC_ROUND_REST:CIRC_REST); by[s].push(inp); row.appendChild(inp);}
           ex.appendChild(row);
         });
         seqs=[by.L,by.R];
@@ -709,7 +724,7 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
         var row=el("div","sets");
         if(type==="s") row.appendChild(el("span","side","sec"));
         if(type==="m") row.appendChild(el("span","side","min"));
-        for(var i=1;i<=sets;i++){var inp=input(k+i,type==="m"?"":"#"+i,type==="m"?0:rangeMax(tgt)); inp.dataset.ex=EX[id].n; if(min) inp.dataset.min="1"; if(pid){inp.dataset.pair="1"; inp.dataset.pid=pid;} if(circ) inp.dataset.rest=(!nextPid&&i<sets)?CIRC_ROUND_REST:CIRC_REST; seq.push(inp); units.push([inp]); row.appendChild(inp);}
+        for(var i=1;i<=sets;i++){var inp=input(k+i,type==="m"?"":"#"+i,type==="m"?0:rangeMax(tgt)); inp.dataset.ex=EX[id].n; if(min) inp.dataset.min="1"; if(pid){inp.dataset.pair="1"; inp.dataset.pid=pid;} if(circ) inp.dataset.rest=pid==="sp"?40:((!nextPid&&i<sets)?CIRC_ROUND_REST:CIRC_REST); seq.push(inp); units.push([inp]); row.appendChild(inp);}
         ex.appendChild(row);
         if(id==="plank") ex.appendChild(plankTimer(seq));
         seqs=[seq];
@@ -876,7 +891,7 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
       var fd=load(pre+"e:food").trim(); if(fd) lines.push("Food:\n"+fd);
       var dur=durationFor(ds); if(dur) lines.push("Duration: "+dur);
       var n=load(pre+"note").trim(); if(n) lines.push("Notes: "+n);
-      if(lines.length>1&&isMin(ds)) lines.splice(1,0,"Mode: minimum (<= 30 min)"+(isCircuit(p,ds)?", circuit":""));
+      if(lines.length>1&&isMin(ds)) lines.splice(1,0,p.split?"Mode: short (~10 min)":"Mode: minimum (<= 30 min)"+(isCircuit(p,ds)?", circuit":""));
       if(lines.length===1) lines.push("(لا نتائج مسجلة)");
       return lines.join("\n");
   }
@@ -884,7 +899,7 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
   // "الذاكرة": a snapshot of each day's report is kept automatically on this device, and survives "delete all"
   function snap(ds){
     try{
-      var d=new Date(ds+"T00:00:00"), w=d.getDay(), p=PLAN[w];
+      var d=new Date(ds+"T00:00:00"), w=d.getDay(), p=planAt(ds,w);
       if(!p) return;
       var t=report(ds,w,p);
       if(t.indexOf("(لا نتائج مسجلة)")>=0) return;
@@ -919,7 +934,7 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
     list.forEach(function(ds){
       var d=new Date(ds+"T00:00:00"), w=d.getDay(), txt=load("mem:"+ds);
       var det=el("details","memday");
-      det.appendChild(el("summary",null,DAY_AR[w]+" "+d.getDate()+"/"+(d.getMonth()+1)+" — "+PLAN[w].name));
+      det.appendChild(el("summary",null,DAY_AR[w]+" "+d.getDate()+"/"+(d.getMonth()+1)+" — "+planAt(ds,w).name));
       det.appendChild(el("pre",null,txt));
       var act=el("div","actions"), b=el("button","sec","نسخ"), ok=el("span","ok","");
       b.addEventListener("click",function(){copy(load("mem:"+ds),ok);});
