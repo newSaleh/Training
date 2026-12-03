@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="app-version" content="20261203140000">
+<meta name="app-version" content="20261203150000">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
@@ -220,6 +220,8 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
 .pacer.zero{background:#c2410c;border-color:#c2410c}
 .pacer.p2{top:calc(50% - 150px)}
 .pacer.p2.on{top:calc(50% - 175px)}
+.pacer.p3{top:calc(50% + 150px)}
+.pacer.p3.on{top:calc(50% + 125px)}
 @media (max-width:1099px){
   .pacer{top:auto;transform:none;bottom:calc(112px + env(safe-area-inset-bottom));right:16px;width:56px;height:56px}
   .pacer span{font-size:1.5rem}
@@ -227,6 +229,7 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
   .pacer.on{width:72px;height:72px}
   .pacer.on span{font-size:2rem}
   .pacer.p2,.pacer.p2.on{top:auto;bottom:calc(196px + env(safe-area-inset-bottom))}
+  .pacer.p3,.pacer.p3.on{top:auto;bottom:calc(280px + env(safe-area-inset-bottom))}
 }
 /* top: workout stopwatch */
 .sw{position:sticky;top:0;z-index:11;background:var(--card);border-bottom:1px solid var(--line);
@@ -306,6 +309,7 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
 
 <button type="button" id="pacer" class="pacer" aria-label="إيقاع 3 ثوانٍ"><span id="pacerNum">♩</span><small id="pacerLab">3 ث</small></button>
 <button type="button" id="pacer2" class="pacer p2" aria-label="إيقاع 4 ثوانٍ وتوقف"><span id="pacer2Num">♩</span><small id="pacer2Lab">4 + توقف</small></button>
+<button type="button" id="pacer3" class="pacer p3" aria-label="إيقاع 3 ثوانٍ وتوقف للضغط"><span id="pacer3Num">♩</span><small id="pacer3Lab">3 + توقف</small></button>
 
 <aside class="notesPanel" id="notesPanel">
   <div class="np-head"><span>ملاحظات اليوم</span><button type="button" class="np-x" id="panelClose" aria-label="إغلاق">✕</button></div>
@@ -371,7 +375,7 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
 
   // Current goal per exercise: shown highlighted under the exercise name (update here when a load changes)
   var GOAL={
-    pushup:"15 بنزول 3 ثوانٍ وتوقف ثانية في الأسفل",
+    pushup:"15 بنزول 3 ثوانٍ وتوقف ثانية في الأسفل (زر «3 + توقف»)",
     dbRow:"12.5 كغ (قرص 5 على كل طرف) × 12 حتى يصير الجهد 6 أو أقل، واليد الحرة على الجدار. إن عاد ألم الظهر فوق 3 من 10 فتوقف",
     plank:"90 ثانية (هدف 1 يناير بُلغ؛ ثبّته)",
     tempoSquat:"دمبل 13 كغ (على كل طرف قرصا 2 + قرص 1.25) × 10–12",
@@ -482,7 +486,7 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
   var today=new Date(); today.setHours(0,0,0,0);
   var tdow=today.getDay();
   var WOFF=0; try{ WOFF=parseInt(sessionStorage.getItem("ui:woff")||"0",10)||0; }catch(e){}
-  if(WOFF>0||WOFF<-4) WOFF=0;
+  if(WOFF>1||WOFF<-4) WOFF=0;
   // keep about a month: drop raw entries older than 5 weeks (reports stay in «الذاكرة»)
   try{
     var cut=new Date(today); cut.setDate(today.getDate()-tdow-28); var cutd=iso(cut);
@@ -609,9 +613,9 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
   (function(){
     var nav=el("div","wnav");
     var prev=el("button","sec","السابق ←"), next=el("button","sec","→ التالي");
-    prev.type=next.type="button"; prev.disabled=WOFF<=-4; next.disabled=WOFF>=0;
+    prev.type=next.type="button"; prev.disabled=WOFF<=-4; next.disabled=WOFF>=1;
     var a=new Date(today); a.setDate(today.getDate()-tdow+WOFF*7); var z=new Date(a); z.setDate(a.getDate()+6);
-    var lab=el("div","wlab",WOFF===0?"هذا الأسبوع":(WOFF===-1?"الأسبوع الماضي":"قبل "+(-WOFF)+" أسابيع"));
+    var lab=el("div","wlab",WOFF===1?"الأسبوع القادم":WOFF===0?"هذا الأسبوع":(WOFF===-1?"الأسبوع الماضي":"قبل "+(-WOFF)+" أسابيع"));
     lab.appendChild(el("small",null,a.getDate()+"/"+(a.getMonth()+1)+" – "+z.getDate()+"/"+(z.getMonth()+1)));
     function go(d){ try{sessionStorage.setItem("ui:woff",String(WOFF+d));}catch(e){} location.reload(); }
     prev.addEventListener("click",function(){go(-1);}); next.addEventListener("click",function(){go(1);});
@@ -1195,6 +1199,8 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
   makePacer(pacer,document.getElementById("pacerNum"),document.getElementById("pacerLab"),[["3"],["2"],["1"],["0",1046]],"3 ث");
   var pacer2=document.getElementById("pacer2");
   makePacer(pacer2,document.getElementById("pacer2Num"),document.getElementById("pacer2Lab"),[["4"],["3"],["2"],["1"],["قف",880],["↑",1318]],"4 + توقف");
+  var pacer3=document.getElementById("pacer3");
+  makePacer(pacer3,document.getElementById("pacer3Num"),document.getElementById("pacer3Lab"),[["3"],["2"],["1"],["قف",880],["↑",1318]],"3 + توقف");
 
   // Keyboard: Space = rest timer, Enter = workout stopwatch, Tab = next empty set
   document.addEventListener("keydown",function(e){
@@ -1218,6 +1224,8 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
     if(!inText&&e.code==="KeyS"&&!e.shiftKey){e.preventDefault(); pacer.click(); return;}
     // D = second pacer (4-sec descent + pause)
     if(!inText&&e.code==="KeyD"&&!e.shiftKey){e.preventDefault(); pacer2.click(); return;}
+    // F = third pacer (3-sec descent + pause, push-up)
+    if(!inText&&e.code==="KeyF"&&!e.shiftKey){e.preventDefault(); pacer3.click(); return;}
     if(e.key==="Tab"&&!e.shiftKey){
       var card=document.getElementById("day-"+tdow); if(!card) return;
       var list=Array.prototype.slice.call(card.querySelectorAll(".sets input")).filter(function(x){return !x.disabled&&!x.value;});
