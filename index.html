@@ -1238,6 +1238,8 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
     if(!inText&&e.code==="KeyD"&&!e.shiftKey){e.preventDefault(); pacer2.click(); return;}
     // F = third pacer (3-sec descent + pause, push-up)
     if(!inText&&e.code==="KeyF"&&!e.shiftKey){e.preventDefault(); pacer3.click(); return;}
+    // G = fourth pacer (up, hold 2 s, down: Glute Bridge)
+    if(!inText&&e.code==="KeyG"&&!e.shiftKey){e.preventDefault(); document.getElementById("pacer4").click(); return;}
     if(e.key==="Tab"&&!e.shiftKey){
       var card=document.getElementById("day-"+tdow); if(!card) return;
       var list=Array.prototype.slice.call(card.querySelectorAll(".sets input")).filter(function(x){return !x.disabled&&!x.value;});
