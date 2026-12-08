@@ -379,7 +379,7 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
     dbRow:"15 كغ (على كل طرف قرص 5 + قرص 1.25 واحد) × 10–12 لكل ذراع، بزر ♩ (نزول 3 ثوانٍ). إن نزلت دون 10 أو جاوز ألم الظهر 3 من 10 فانزع قرصَي 1.25 وأكمل بـ 12.5 كغ",
     plank:"90 ثانية في الدورتين (شغّل مؤقت Plank تحت التمرين)",
     tempoSquat:"13 كغ (على كل طرف قرصا 2 + قرص 1.25) × 12 في الدورتين، بزر «4 + توقف»؛ يبقى حتى يبقى في يدك 4 تكرارات فأكثر",
-    pike:"12 بلمس الوسادة",
+    pike:"12 بزر «3 + توقف» (انزل في 3 ثوانٍ، والمس الوسادة بقمة الرأس ثانية، ثم اصعد)",
     slRdl:"12 لكل ساق",
     bridge:"15",
     slCalf:"15 لكل ساق"
@@ -820,6 +820,8 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
 
     b.addEventListener("click",function(){ copy(report(ds,dow,p),ok); });
 
+    // on the laptop (wide screen), today's card opens by default
+    try{ if(isT&&WOFF===0&&window.matchMedia&&window.matchMedia("(min-width:1100px)").matches){ card.classList.remove("collapsed"); sess.classList.remove("rcol"); setTimeout(function(){ card.scrollIntoView({block:"start"}); if(typeof growAll==="function") growAll(); },300); } }catch(e){}
     try{ if(sessionStorage.getItem("ui:open")===card.id){ sessionStorage.removeItem("ui:open"); card.classList.remove("collapsed"); sess.classList.remove("rcol"); } }catch(e){}
     root.appendChild(card);
   });
@@ -851,7 +853,7 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
       if(list===MORNING||list===MIN_MORNING) nm.setAttribute("data-n",list.indexOf(it)+1);
       if(EX[id].tip){
         var tb=el("button","tipbtn","i"); tb.type="button"; tb.setAttribute("aria-label","ملاحظات التمرين");
-        var tip=el("div","tip on",EX[id].tip); tb.classList.add("on");
+        var tip=el("div","tip",EX[id].tip);
         tb.addEventListener("click",function(){tip.classList.toggle("on");tb.classList.toggle("on");});
         nm.appendChild(tb); r.appendChild(nm); r.appendChild(el("span","target",it[1])); li.appendChild(r);
         li.appendChild(el("div","ar",EX[id].ar)); li.appendChild(tip);
