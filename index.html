@@ -226,7 +226,6 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
 .pacer.p4.on{top:calc(50% + 125px)}
 /* idle circle shows its keyboard letter as a keycap (Arabic-layout letter in small type) */
 .pacer:not(.on) span{display:inline-flex;align-items:baseline;gap:.25em;font-size:1.9rem;font-weight:700;letter-spacing:.02em;color:var(--accent);border:1.5px solid var(--line);border-radius:10px;padding:.08em .42em .12em;box-shadow:0 2px 0 var(--line)}
-.pacer:not(.on) span::after{content:attr(data-ka);font-size:.5em;font-weight:600;color:var(--muted)}
 @media (max-width:1099px){
   .pacer{top:auto;transform:none;bottom:calc(112px + env(safe-area-inset-bottom));right:16px;width:56px;height:56px}
   .pacer span{font-size:1.5rem}
@@ -316,10 +315,10 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
   </div>
 </div>
 
-<button type="button" id="pacer2" class="pacer p2" aria-label="الدائرة S: إيقاع 4 ثوانٍ وتوقف"><span id="pacer2Num" data-ka="س">S</span><small id="pacer2Lab">4 + توقف</small></button>
-<button type="button" id="pacer3" class="pacer p3" aria-label="الدائرة D: إيقاع 3 ثوانٍ وتوقف"><span id="pacer3Num" data-ka="ي">D</span><small id="pacer3Lab">3 + توقف</small></button>
-<button type="button" id="pacer" class="pacer" aria-label="الدائرة F: إيقاع 3 ثوانٍ"><span id="pacerNum" data-ka="ب">F</span><small id="pacerLab">3 ث</small></button>
-<button type="button" id="pacer4" class="pacer p4" aria-label="الدائرة G: اصعد ثم اثبت ثانيتين ثم انزل"><span id="pacer4Num" data-ka="ل">G</span><small id="pacer4Lab">ثبات 2</small></button>
+<button type="button" id="pacer2" class="pacer p2" aria-label="الدائرة S: إيقاع 4 ثوانٍ وتوقف"><span id="pacer2Num">S</span><small id="pacer2Lab">4 + توقف</small></button>
+<button type="button" id="pacer3" class="pacer p3" aria-label="الدائرة D: إيقاع 3 ثوانٍ وتوقف"><span id="pacer3Num">D</span><small id="pacer3Lab">3 + توقف</small></button>
+<button type="button" id="pacer" class="pacer" aria-label="الدائرة F: إيقاع 3 ثوانٍ"><span id="pacerNum">F</span><small id="pacerLab">3 ث</small></button>
+<button type="button" id="pacer4" class="pacer p4" aria-label="الدائرة G: اصعد ثم اثبت ثانيتين ثم انزل"><span id="pacer4Num">G</span><small id="pacer4Lab">ثبات 2</small></button>
 
 <aside class="notesPanel" id="notesPanel">
   <div class="np-head"><span>ملاحظات اليوم</span><button type="button" class="np-x" id="panelClose" aria-label="إغلاق">✕</button></div>
