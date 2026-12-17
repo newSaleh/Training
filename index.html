@@ -218,21 +218,27 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
 .pacer.on span{font-size:4.5rem}
 .pacer.on small{color:var(--card)}
 .pacer.zero{background:#c2410c;border-color:#c2410c}
-.pacer.p2{top:calc(50% - 150px)}
-.pacer.p2.on{top:calc(50% - 175px)}
-.pacer.p3{top:calc(50% + 150px)}
-.pacer.p3.on{top:calc(50% + 125px)}
-.pacer.p4{top:calc(50% - 300px)}
-.pacer.p4.on{top:calc(50% - 325px)}
+.pacer.p2{top:calc(50% - 300px)}
+.pacer.p2.on{top:calc(50% - 325px)}
+.pacer.p3{top:calc(50% - 150px)}
+.pacer.p3.on{top:calc(50% - 175px)}
+.pacer.p4{top:calc(50% + 150px)}
+.pacer.p4.on{top:calc(50% + 125px)}
+/* idle circle shows its keyboard letter as a keycap (Arabic-layout letter in small type) */
+.pacer:not(.on) span{display:inline-flex;align-items:baseline;gap:.25em;font-size:1.9rem;font-weight:700;letter-spacing:.02em;color:var(--accent);border:1.5px solid var(--line);border-radius:10px;padding:.08em .42em .12em;box-shadow:0 2px 0 var(--line)}
+.pacer:not(.on) span::after{content:attr(data-ka);font-size:.5em;font-weight:600;color:var(--muted)}
 @media (max-width:1099px){
   .pacer{top:auto;transform:none;bottom:calc(112px + env(safe-area-inset-bottom));right:16px;width:56px;height:56px}
   .pacer span{font-size:1.5rem}
   .pacer small{font-size:.6rem}
   .pacer.on{width:72px;height:72px}
   .pacer.on span{font-size:2rem}
-  .pacer.p2,.pacer.p2.on{top:auto;bottom:calc(196px + env(safe-area-inset-bottom))}
+  .pacer.p4,.pacer.p4.on{top:auto;bottom:calc(112px + env(safe-area-inset-bottom))}
+  .pacer{bottom:calc(196px + env(safe-area-inset-bottom))}
   .pacer.p3,.pacer.p3.on{top:auto;bottom:calc(280px + env(safe-area-inset-bottom))}
-  .pacer.p4,.pacer.p4.on{top:auto;bottom:calc(364px + env(safe-area-inset-bottom))}
+  .pacer.p2,.pacer.p2.on{top:auto;bottom:calc(364px + env(safe-area-inset-bottom))}
+  .pacer:not(.on) span{font-size:1.15rem;padding:0 .32em .04em;border-radius:7px;border-width:1.2px;box-shadow:0 1.5px 0 var(--line)}
+  .pacer:not(.on) span::after{display:none}
 }
 /* top: workout stopwatch */
 .sw{position:sticky;top:0;z-index:11;background:var(--card);border-bottom:1px solid var(--line);
@@ -310,10 +316,10 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
   </div>
 </div>
 
-<button type="button" id="pacer" class="pacer" aria-label="إيقاع 3 ثوانٍ"><span id="pacerNum">♩</span><small id="pacerLab">3 ث</small></button>
-<button type="button" id="pacer2" class="pacer p2" aria-label="إيقاع 4 ثوانٍ وتوقف"><span id="pacer2Num">♩</span><small id="pacer2Lab">4 + توقف</small></button>
-<button type="button" id="pacer3" class="pacer p3" aria-label="إيقاع 3 ثوانٍ وتوقف للضغط"><span id="pacer3Num">♩</span><small id="pacer3Lab">3 + توقف</small></button>
-<button type="button" id="pacer4" class="pacer p4" aria-label="اصعد ثم اثبت ثانيتين ثم انزل"><span id="pacer4Num">♩</span><small id="pacer4Lab">ثبات 2</small></button>
+<button type="button" id="pacer2" class="pacer p2" aria-label="الدائرة S: إيقاع 4 ثوانٍ وتوقف"><span id="pacer2Num" data-ka="س">S</span><small id="pacer2Lab">4 + توقف</small></button>
+<button type="button" id="pacer3" class="pacer p3" aria-label="الدائرة D: إيقاع 3 ثوانٍ وتوقف"><span id="pacer3Num" data-ka="ي">D</span><small id="pacer3Lab">3 + توقف</small></button>
+<button type="button" id="pacer" class="pacer" aria-label="الدائرة F: إيقاع 3 ثوانٍ"><span id="pacerNum" data-ka="ب">F</span><small id="pacerLab">3 ث</small></button>
+<button type="button" id="pacer4" class="pacer p4" aria-label="الدائرة G: اصعد ثم اثبت ثانيتين ثم انزل"><span id="pacer4Num" data-ka="ل">G</span><small id="pacer4Lab">ثبات 2</small></button>
 
 <aside class="notesPanel" id="notesPanel">
   <div class="np-head"><span>ملاحظات اليوم</span><button type="button" class="np-x" id="panelClose" aria-label="إغلاق">✕</button></div>
@@ -338,15 +344,15 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
 
   var EX={
     warmup:{n:"Warm-up (5 min)",ar:"إحماء",q:"5 minute full body warm up no equipment"},
-    pushup:{n:"Push-up",ar:"الضغط",q:"push up proper form beginner",tip:"1. الجسم مستقيم من الرأس إلى الكعب، والمرفقان للخلف قليلًا.\n2. شغّل زر «3 + توقف»: انزل مع 3، 2، 1، وعند «قف» اثبت ثانية في الأسفل والصدر لا يلمس الأرض، وعند «↑» اصعد.\nالعدد المطلوب في «الهدف اليوم» أعلاه."},
-    tempoSquat:{n:"Goblet Tempo Squat",ar:"سكوات بدمبل أمام الصدر، بنزول بطيء وتوقف",q:"goblet squat dumbbell tempo",tip:"أمسك الدمبل الثاني عموديًا أمام صدرك بكلتا يديك، والمرفقان للأسفل. القدمان بعرض الكتفين أو أوسع قليلًا.\nشغّل زر «4 + توقف».\n1. انزل مع العد 4، 3، 2، 1 حتى يصير الفخذ موازيًا للأرض، والكعبان على الأرض والظهر مستقيم.\n2. «قف»: اثبت ثانية في الأسفل.\n3. «↑»: اصعد.\nالوزن والعدد في «الهدف اليوم» أعلاه. يُزاد الوزن حين تبلغ 12 في الدورتين ويبقى في يدك 4 تكرارات فأكثر."},
-    dbRow:{n:"One-arm Dumbbell Row",ar:"سحب دمبل بذراع واحدة",q:"tripod dumbbell row hand on wall feet parallel",tip:"0. ابدأ به قبل تمرين الساق، كي لا تتعب الفخذ.\n1. قف بجانب جدار، والقدمان متوازيتان بعرض الكتفين (لا قدم أمام أخرى)، والركبتان مثنيتان قليلًا. ادفع الورك للخلف وانحنِ نحو 45 درجة، وضع يدك الحرة على الجدار عند مستوى الورك. هكذا يتوزع وزنك على الساقين واليد. الظهر مستقيم، والدمبل مدلّى تحت الكتف.\n2. اسحب المرفق نحو الحوض (لا نحو الكتف)، وابدأ بضم لوح الكتف.\n3. اثبت ثانية في الأعلى، ثم انزل في 3 ثوانٍ (زر ♩).\n4. لا تُدر الجذع ولا ترفع الكتف نحو الأذن.\nالوزن والعدد في «الهدف اليوم» أعلاه.\nشدّ الأقفال النجمية قبل كل مجموعة. ألم الكوع أو الظهر = توقف."},
-    doorRow:{n:"Doorway Row",ar:"سحب على إطار الباب",q:"doorway row exercise",tip:"1. افتح الباب وأمسك المقبضين من الجهتين، وطرف الباب بين قدميك.\n2. مِل للخلف وأبقِ جسمك مستقيمًا.\n3. اسحب المرفقين نحو الخصر، وابدأ بضم لوحي الكتف.\n4. اثبت ثانيتين، ثم انزل في 3 ثوانٍ (زر ♩).\nالهدف: 12 / 12 / 12 ثبتت سهلة، فابنِ الآن إلى 15 / 15 / 15، ثم اجعل النزول 4 ثوانٍ. ألم الكوع أو الكتف = توقف."},
-    splitSquat:{n:"Assisted Split Squat",ar:"طعن ثابت مع الاستناد على الجدار",q:"assisted split squat beginner",tip:"1. ابدأ باليمنى في الأمام، وعددها يحدد عدد اليسرى.\n2. انزل نحو ثلثي المسافة، بلا استناد.\n3. انزل في 3 ثوانٍ (زر ♩).\nالهدف: 8 / 8 بهذا النزول البطيء، ثم 10 / 10. الألم الحاد = توقف."},
+    pushup:{n:"Push-up",ar:"الضغط",q:"push up proper form beginner",tip:"1. الجسم مستقيم من الرأس إلى الكعب، والمرفقان للخلف قليلًا.\n2. شغّل الدائرة D «3 + توقف»: انزل مع 3، 2، 1، وعند «قف» اثبت ثانية في الأسفل والصدر لا يلمس الأرض، وعند «↑» اصعد.\nالعدد المطلوب في «الهدف اليوم» أعلاه."},
+    tempoSquat:{n:"Goblet Tempo Squat",ar:"سكوات بدمبل أمام الصدر، بنزول بطيء وتوقف",q:"goblet squat dumbbell tempo",tip:"أمسك الدمبل الثاني عموديًا أمام صدرك بكلتا يديك، والمرفقان للأسفل. القدمان بعرض الكتفين أو أوسع قليلًا.\nشغّل الدائرة S «4 + توقف».\n1. انزل مع العد 4، 3، 2، 1 حتى يصير الفخذ موازيًا للأرض، والكعبان على الأرض والظهر مستقيم.\n2. «قف»: اثبت ثانية في الأسفل.\n3. «↑»: اصعد.\nالوزن والعدد في «الهدف اليوم» أعلاه. يُزاد الوزن حين تبلغ 12 في الدورتين ويبقى في يدك 4 تكرارات فأكثر."},
+    dbRow:{n:"One-arm Dumbbell Row",ar:"سحب دمبل بذراع واحدة",q:"tripod dumbbell row hand on wall feet parallel",tip:"0. ابدأ به قبل تمرين الساق، كي لا تتعب الفخذ.\n1. قف بجانب جدار، والقدمان متوازيتان بعرض الكتفين (لا قدم أمام أخرى)، والركبتان مثنيتان قليلًا. ادفع الورك للخلف وانحنِ نحو 45 درجة، وضع يدك الحرة على الجدار عند مستوى الورك. هكذا يتوزع وزنك على الساقين واليد. الظهر مستقيم، والدمبل مدلّى تحت الكتف.\n2. اسحب المرفق نحو الحوض (لا نحو الكتف)، وابدأ بضم لوح الكتف.\n3. اثبت ثانية في الأعلى، ثم انزل في 3 ثوانٍ (الدائرة F).\n4. لا تُدر الجذع ولا ترفع الكتف نحو الأذن.\nالوزن والعدد في «الهدف اليوم» أعلاه.\nشدّ الأقفال النجمية قبل كل مجموعة. ألم الكوع أو الظهر = توقف."},
+    doorRow:{n:"Doorway Row",ar:"سحب على إطار الباب",q:"doorway row exercise",tip:"1. افتح الباب وأمسك المقبضين من الجهتين، وطرف الباب بين قدميك.\n2. مِل للخلف وأبقِ جسمك مستقيمًا.\n3. اسحب المرفقين نحو الخصر، وابدأ بضم لوحي الكتف.\n4. اثبت ثانيتين، ثم انزل في 3 ثوانٍ (الدائرة F).\nالهدف: 12 / 12 / 12 ثبتت سهلة، فابنِ الآن إلى 15 / 15 / 15، ثم اجعل النزول 4 ثوانٍ. ألم الكوع أو الكتف = توقف."},
+    splitSquat:{n:"Assisted Split Squat",ar:"طعن ثابت مع الاستناد على الجدار",q:"assisted split squat beginner",tip:"1. ابدأ باليمنى في الأمام، وعددها يحدد عدد اليسرى.\n2. انزل نحو ثلثي المسافة، بلا استناد.\n3. انزل في 3 ثوانٍ (الدائرة F).\nالهدف: 8 / 8 بهذا النزول البطيء، ثم 10 / 10. الألم الحاد = توقف."},
     pike:{n:"Pike Push-up",ar:"ضغط الكتف",q:"pike push up beginner",tip:"1. ارفع الوركين عاليًا فوق الكتفين (ثني الركبتين قليلًا مقبول).\n2. انزل برأسك أمام اليدين ببطء، والمرفقان للخلف.\nالهدف: 10 ثم 12 في كل مجموعة."},
     bridge:{n:"Glute Bridge",ar:"رفع الحوض",q:"glute bridge proper form",tip:"1. القدمان مسطحتان، وفي الأعلى تكون الساق عمودية (الركبة نحو 90 درجة).\n2. ادفع بالكعبين، واشدّ المؤخرة دون أقصى قوة، واثبت ثانية إلى ثانيتين.\n3. وخز أو ألم في الركبة في الأعلى = توقف عن الجسر ذلك اليوم.\n4. قرّب القدمين من الأرداف قليلًا، ولا تُقفل الحركة بالكامل في الأعلى، وحوّل الجهد إلى المؤخرة لا إلى الفخذ.\nالهدف: 15 / 15 بلا مجموعة ثالثة ولا رفع للقدمين حتى تمرّ جلستان متتاليتان دون أي وخز في الركبة."},
     slBridge:{n:"Single-leg Glute Bridge",ar:"رفع الحوض برجل واحدة",q:"single leg glute bridge",tip:"قبل البدء: 5 تكرارات سهلة بالجسر العادي. إن ظهر وخز أو ألم في الركبة فاترك هذا التمرين اليوم.\nابدأ باليسرى، وعددها يحدد عدد اليمنى. الحوض مستوٍ. اثبت ثانية إلى ثانيتين في الأعلى مع شدّ المؤخرة.\nالهدف: 10 ثم 12."},
-    revCrunch:{n:"Reverse Crunch",ar:"رفع الركبتين للصدر",q:"reverse crunch proper form",tip:"أنزل رجليك في 3 ثوانٍ (زر ♩)، ولا تتركهما تسقطان. الهدف: 10 إلى 12."},
+    revCrunch:{n:"Reverse Crunch",ar:"رفع الركبتين للصدر",q:"reverse crunch proper form",tip:"أنزل رجليك في 3 ثوانٍ (الدائرة F)، ولا تتركهما تسقطان. الهدف: 10 إلى 12."},
     plank:{n:"Plank",ar:"الثبات",q:"plank proper form",tip:"جسمك خط مستقيم، شدّ البطن والمؤخرة، ولا ترفع الحوض أو تُسقطه. اضبط المدة في المؤقت تحت التمرين. إن هبط الحوض فاقطع المجموعة."},
     snowAngel:{n:"Reverse Snow Angel",ar:"على البطن مع تحريك الذراعين ببطء",q:"reverse snow angel exercise",tip:"على البطن: ارفع صدرك عن الأرض، وحرّك الذراعين ببطء، واثبت 3 ثوانٍ وهما فوق الرأس.\nالهدف: 12 إلى 15."},
     superman:{n:"Superman",ar:"سوبرمان",q:"superman exercise proper form",tip:"ارفع الذراعين والرجلين معًا واثبت 3 ثوانٍ في الأعلى، والنظر إلى الأرض. مجموعتان، 10 إلى 15 تكرارًا."},
@@ -379,13 +385,13 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
 
   // Current goal per exercise: shown highlighted under the exercise name (update here when a load changes)
   var GOAL={
-    pushup:"15 في الدورتين، بزر «3 + توقف» في كل المجموعات",
-    dbRow:"15 كغ (على كل طرف قرص 5 + قرص 1.25 واحد) × 10–12 لكل ذراع، بزر ♩ (نزول 3 ثوانٍ). إن نزلت دون 10 أو جاوز ألم الظهر 3 من 10 فانزع قرصَي 1.25 وأكمل بـ 12.5 كغ",
+    pushup:"15 في الدورتين، بالدائرة D «3 + توقف» في كل المجموعات",
+    dbRow:"15 كغ (على كل طرف قرص 5 + قرص 1.25 واحد) × 10–12 لكل ذراع، بالدائرة F (نزول 3 ثوانٍ). إن نزلت دون 10 أو جاوز ألم الظهر 3 من 10 فانزع قرصَي 1.25 وأكمل بـ 12.5 كغ",
     plank:"90 ثانية في الدورتين (شغّل مؤقت Plank تحت التمرين)",
-    tempoSquat:"13 كغ (على كل طرف قرصا 2 + قرص 1.25) × 12 في الدورتين، بزر «4 + توقف»؛ يبقى حتى يبقى في يدك 4 تكرارات فأكثر",
-    pike:"12 بزر «3 + توقف» (انزل في 3 ثوانٍ، والمس الوسادة بقمة الرأس ثانية، ثم اصعد). إن انكسر التوقف في الدورة الثانية فاكتفِ بـ 10 بتوقف كامل بدل 12 بلا توقف",
+    tempoSquat:"13 كغ (على كل طرف قرصا 2 + قرص 1.25) × 12 في الدورتين، بالدائرة S «4 + توقف»؛ يبقى حتى يبقى في يدك 4 تكرارات فأكثر",
+    pike:"12 بالدائرة D «3 + توقف» (انزل في 3 ثوانٍ، والمس الوسادة بقمة الرأس ثانية، ثم اصعد). إن انكسر التوقف في الدورة الثانية فاكتفِ بـ 10 بتوقف كامل بدل 12 بلا توقف",
     slRdl:"12 لكل ساق بدمبل 6.5 كغ (القضيب + قرص 2 على كل طرف) في اليد المعاكسة للساق القائمة، والمس الجدار باليد الأخرى. إن بقي في يدك 4 فأكثر فزد في المرة القادمة",
-    bridge:"15 في الدورتين، بزر «ثبات 2» (اصعد، اثبت ثانيتين، انزل). إن بقي في يدك 4 فأكثر: الدمبل على الحوض في المرة القادمة",
+    bridge:"15 في الدورتين، بالدائرة G «ثبات 2» (اصعد، اثبت ثانيتين، انزل). إن بقي في يدك 4 فأكثر: الدمبل على الحوض في المرة القادمة",
     slCalf:"15 لكل ساق"
   };
   // type: r = reps, lr = reps per leg, s = seconds, m = minutes
@@ -1196,8 +1202,8 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
       o.start();o.stop(pActx.currentTime+0.2);}catch(e){}
   }
   function makePacer(btn,num,lab,seq,idleLab){
-    var tick=null, P={btn:btn};
-    function stop(){ if(!tick) return; clearInterval(tick); tick=null; btn.classList.remove("on","zero"); num.textContent="♩"; lab.textContent=idleLab; }
+    var tick=null, P={btn:btn}, glyph=num.textContent;
+    function stop(){ if(!tick) return; clearInterval(tick); tick=null; btn.classList.remove("on","zero"); num.textContent=glyph; lab.textContent=idleLab; }
     function show(i){ var st=seq[i]; num.textContent=st[0]; btn.classList.toggle("zero",!!st[1]); if(st[1]) pBeep(st[1]); }
     btn.addEventListener("click",function(){
       if(tick){ stop(); return; }
@@ -1235,12 +1241,12 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
       if(state!=="idle"||tEl.classList.contains("done")){e.preventDefault(); setIdle(false);}
       return;
     }
-    // S = tempo pacer on/off (any keyboard layout)
-    if(!inText&&e.code==="KeyS"&&!e.shiftKey){e.preventDefault(); pacer.click(); return;}
+    // Pacers (any keyboard layout), top to bottom: S = 4 + pause, D = 3 + pause, F = 3 s, G = hold 2
+    if(!inText&&e.code==="KeyS"&&!e.shiftKey){e.preventDefault(); pacer2.click(); return;}
     // D = second pacer (4-sec descent + pause)
-    if(!inText&&e.code==="KeyD"&&!e.shiftKey){e.preventDefault(); pacer2.click(); return;}
+    if(!inText&&e.code==="KeyD"&&!e.shiftKey){e.preventDefault(); pacer3.click(); return;}
     // F = third pacer (3-sec descent + pause, push-up)
-    if(!inText&&e.code==="KeyF"&&!e.shiftKey){e.preventDefault(); pacer3.click(); return;}
+    if(!inText&&e.code==="KeyF"&&!e.shiftKey){e.preventDefault(); pacer.click(); return;}
     // G = fourth pacer (up, hold 2 s, down: Glute Bridge)
     if(!inText&&e.code==="KeyG"&&!e.shiftKey){e.preventDefault(); document.getElementById("pacer4").click(); return;}
     if(e.key==="Tab"&&!e.shiftKey){
