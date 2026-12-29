@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="app-version" content="20261229171500">
+<meta name="app-version" content="20261229172000">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
@@ -389,10 +389,15 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
     plank:"90 ثانية في الدورتين (شغّل مؤقت Plank تحت التمرين)",
     tempoSquat:"15 كغ بدمبل Row نفسه (على كل طرف قرص 5 + قرص 1.25)، من 8 إلى 15، بالدائرة S (نزول 4 ثوانٍ ثم توقف ثانية). توقف حين يبقى تكرار أو اثنان",
     pike:"من 8 إلى 15 بالدائرة S (انزل في 4 ثوانٍ، والمس الوسادة بقمة الرأس ثانية، ثم اصعد). توقف حين يبقى تكرار أو اثنان، أو حين ينكسر التوقف",
-    slRdl:"من 8 إلى 15 لكل ساق بدمبل 10.5 كغ (على كل طرف قرصان من 2) في اليد المعاكسة للساق القائمة، والمس الجدار باليد الأخرى. توقف حين يبقى تكراران أو يستدير ظهرك، والعدد نفسه للساقين",
+    slRdl:"من 8 إلى 12 لكل ساق بدمبل 6.5 كغ (على كل طرف قرص 2 واحد)، وفقط إن كان ظهرك مرتاحًا تمامًا. الدمبل في اليد المعاكسة للساق القائمة، والمس الجدار باليد الأخرى. توقف حين يبقى تكراران أو يستدير ظهرك، والعدد نفسه للساقين",
     bridge:"من 12 إلى 20 بدمبل 9 كغ على الحوض (على كل طرف قرص 2 + قرص 1.25، وتحته منشفة، وأمسكه بيديك)، بالدائرة G (اصعد، اثبت ثانيتين، انزل). توقف حين يبقى تكرار أو اثنان",
     slCalf:"15 لكل ساق"
   };
+  // One-day goals that replace GOAL on that date only
+  var GOAL_DAY={"2026-12-30":{
+    tempoSquat:"بلا وزن، من 8 إلى 12، بالدائرة S (نزول 4 ثوانٍ ثم توقف ثانية). انزل إلى حيث يبقى ظهرك مستقيمًا ومرتاحًا، واترك التمرين إن زاد الشد",
+    bridge:"بلا وزن، من 10 إلى 15، بالدائرة G (اصعد، اثبت ثانيتين، انزل). اصعد دون تقويس أسفل الظهر، واترك التمرين إن زاد الشد"
+  }};
   // type: r = reps, lr = reps per leg, s = seconds, m = minutes
   var PLAN=[
     {name:"Full Body A",kind:"train",items:[
@@ -732,7 +737,7 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
       nm.appendChild(nb);
       r.appendChild(el("span","target",sets+" × "+tgt)); ex.appendChild(r);
       ex.appendChild(el("div","ar",EX[id].ar));
-      if(GOAL[id]) ex.appendChild(el("div","goal","الهدف اليوم: "+GOAL[id]));
+      var gl=(GOAL_DAY[ds]||{})[id]||GOAL[id]; if(gl) ex.appendChild(el("div","goal","الهدف اليوم: "+gl));
       (function(){
         var pd=new Date(date); pd.setDate(pd.getDate()-7); var pk="tr:"+iso(pd)+":"+id+":", parts=[];
         if(type==="lr"){ var L=[],R=[]; for(var q=1;q<=sets;q++){ var a1=load(pk+"L"+q),c1=load(pk+"R"+q); if(a1)L.push(a1); if(c1)R.push(c1);} if(L.length||R.length) parts.push("L "+(L.join(" / ")||"-")+" | R "+(R.join(" / ")||"-")); }
