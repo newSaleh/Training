@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="app-version" content="20261230165500">
+<meta name="app-version" content="20261230172000">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
@@ -394,7 +394,11 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
     slCalf:"15 لكل ساق"
   };
   // One-day goals that replace GOAL on that date only
-  var GOAL_DAY={};
+  var GOAL_DAY={"2026-12-31":{
+    pushup:"اختبار: مجموعة واحدة حتى آخر تكرار نظيف، بالدائرة D (نزول 3 ثوانٍ ثم توقف ثانية). لا سقف اليوم. ثم راحة 4 دقائق",
+    plank:"اختبار: أقصى مدة. اكتب 180 في المؤقت وابدأ، واضغط إيقاف حين يهبط حوضك، فيظهر لك كم ثانية صمدت. اكتب الرقم في الخانة، ثم راحة دقيقتين",
+    dbRow:"قبله: المس الأرض بالكفين ببطء بلا ارتداد، واكتب في الملاحظات أين وصلت (الأصابع، أو الكفان، أو كم سم بقي). ثم Row بـ 15 كغ، من 10 إلى 15 لكل ذراع، بالدائرة F (نزول 3 ثوانٍ)، ويبقى تكرار أو اثنان. راحة دقيقة بين الدورتين"
+  }};
   // type: r = reps, lr = reps per leg, s = seconds, m = minutes
   var PLAN=[
     {name:"Full Body A",kind:"train",items:[
@@ -440,7 +444,10 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
   function fbAt(ds,dow){ if(dow!==0&&dow!==2&&dow!==4) return SPLIT[5];
     var a=ds.split("-"),wk=Math.floor((Date.UTC(+a[0],a[1]-1,+a[2])-Date.UTC(2027,0,3))/6048e5);
     return FB[((wk*3+dow/2)%2?"B":"A")+(ds<FB_3R_FROM?2:3)]; }
-  function planAt(ds,dow){ if(ds>=FB_FROM) return fbAt(ds,dow); if(ds>=SPLIT_TUE2_FROM&&dow===2) return TUE2; return ds>=SPLIT_FROM?SPLIT[dow]:PLAN[dow]; }
+  // One-off strength test (Thu 31 Dec): item[5] = rest in seconds after the set
+  var TEST_DATE="2026-12-31";
+  var TESTDAY={name:"Strength Test",kind:"train",split:1,test:1,items:[["pushup",1,"max","r","",240],["plank",1,"max sec","s","",120],["dbRow",2,"10–15 / arm","lr","",60]]};
+  function planAt(ds,dow){ if(ds===TEST_DATE) return TESTDAY; if(ds>=FB_FROM) return fbAt(ds,dow); if(ds>=SPLIT_TUE2_FROM&&dow===2) return TUE2; return ds>=SPLIT_FROM?SPLIT[dow]:PLAN[dow]; }
   // أيام الألم المؤقت: تُستبدل تمارين القوة بنسخة بلا ضغط على الركبة (أضف تاريخًا أو احذفه)
   var KNEE_DATES=[];
   var KNEE_ITEMS=[["pushup",3,"8–15","r","a"],["dbRow",3,"10–12 / arm","lr","a"],
@@ -458,7 +465,7 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
   };
   // Short split days: 2 stretches (~2 min) for the floor-touch and pelvic-tilt goals
   SPLIT.concat([TUE2]).forEach(function(s){ if(s.kind==="train") POST[s.name]=[["standHip","30 sec / side (راحة الدورة 1)"],["hamStretch","30 sec / side (بعد الدورة 2)"]]; });
-  POST["Strength A"]=POST["Strength B"]=[["standHip","30 sec / side"],["hamStretch","30 sec / side"]];
+  POST["Strength Test"]=POST["Strength A"]=POST["Strength B"]=[["standHip","30 sec / side"],["hamStretch","30 sec / side"]];
   var FLEX=[["pecStretch","2 sets × 45 sec"],
     ["hamStretch","2 sets × 45 sec / side"],["calfStretch","2 sets × 30 sec / side"],["hipFlexor","2 sets × 45 sec / side"],
     ["butterfly","2 sets × 45 sec"],["figure4","2 sets × 45 sec / side"],["frog","2 sets × 45 sec"]];
@@ -587,18 +594,18 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
     var clk=el("span","plclk","");
     box.appendChild(el("span","side","مؤقت")); box.appendChild(sec); box.appendChild(el("span","side","ث"));
     box.appendChild(btn); box.appendChild(clk);
-    var tick=null,lock=null;
+    var tick=null,lock=null,t0=0;
     function fmtS(x){ return Math.floor(x/60)+":"+("0"+(x%60)).slice(-2); }
     function stop(msg){ clearInterval(tick); tick=null; btn.textContent="▶ ابدأ"; box.classList.remove("on"); clk.textContent=msg||"";
       try{ if(lock){ lock.release(); lock=null; } }catch(e){} }
     sec.addEventListener("input",function(){ var v=normDigits(sec.value).replace(/[^0-9]/g,"").slice(0,3); sec.value=v;
       if(v) try{ localStorage.setItem("ui:plankSec",v); }catch(e){} });
     btn.addEventListener("click",function(){
-      if(tick){ stop(); return; }
+      if(tick){ var held=Math.floor((Date.now()-t0)/1000); stop(held>0?"صمدت "+held+" ث":""); return; }
       var total=parseInt(sec.value,10); if(!total||total<5){ sec.focus(); return; }
       try{ if(!plActx){var AC=window.AudioContext||window.webkitAudioContext; if(AC)plActx=new AC();} if(plActx&&plActx.state==="suspended")plActx.resume(); }catch(e){}
       try{ if(navigator.wakeLock) navigator.wakeLock.request("screen").then(function(w){ lock=w; }).catch(function(){}); }catch(e){}
-      var ready=Date.now()+3000, end=ready+total*1000, last=-1, holding=false;
+      var ready=t0=Date.now()+3000, end=ready+total*1000, last=-1, holding=false;
       btn.textContent="■ إيقاف"; box.classList.add("on");
       tick=setInterval(function(){
         var now=Date.now();
@@ -671,7 +678,7 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
     // One daily session done in one go: warm-up (morning routine) → workout / cardio → stretch / flexibility
     var sKeys=[pre+"am"]; if(p.kind!=="rest") sKeys.push(pre+"wk"); sKeys.push(p.kind==="train"?pre+"post":pre+"flex");
     var sess=el("div","ex routine wkbox sess rcol"); var sh=el("div","row");
-    var stt=el("div","rtitle",(p.kind==="train"?"جلسة اليوم: إحماء ← تمرين ← إطالة":p.kind==="cardio"?"جلسة اليوم: إحماء ← كارديو ← مرونة":"جلسة اليوم: إحماء ← مرونة")+(p.fb?(p.fb===3?" (≈ 30–35 د)":" (≈ 25 د)"):p.split?" (≈ 10 د)":min?" (حد أدنى ≤ 30 د)":""));
+    var stt=el("div","rtitle",(p.kind==="train"?"جلسة اليوم: إحماء ← تمرين ← إطالة":p.kind==="cardio"?"جلسة اليوم: إحماء ← كارديو ← مرونة":"جلسة اليوم: إحماء ← مرونة")+(p.test?" (≈ 20 د)":p.fb?(p.fb===3?" (≈ 30–35 د)":" (≈ 25 د)"):p.split?" (≈ 10 د)":min?" (حد أدنى ≤ 30 د)":""));
     stt.appendChild(el("span","rchev","▼")); sh.appendChild(stt); sess.appendChild(sh);
     var sDone=el("button","sec rdone",""); sDone.type="button";
     function sAll(){ return sKeys.every(function(k){ return !!load(k); }); }
@@ -693,7 +700,8 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
       mbar.appendChild(b);
     });
     sess.insertBefore(mbar,sBody); if(p.split) mbar.style.display="none";
-    if(p.fb) sess.insertBefore(el("div","ar",(p.fb===3?"3 دورات. في اليوم المزدحم اكتفِ بدورتين.":"الأسبوع الأول دورتان فقط، ثم 3 دورات من 10 يناير.")+" توقف حين يبقى في يدك تكرار أو اثنان، أو عند أعلى المدى ولو بقي أكثر، واكتب المتبقي في الملاحظات. يُرفع الحمل حين تبلغ أعلى المدى في كل الدورات."),sBody);
+    if(p.test) sess.insertBefore(el("div","ar","يوم اختبار القوة: Push-up ثم Plank ثم لمس الأرض ثم Row، بهذا الترتيب. الحد الأقصى في Push-up وPlank فقط."),sBody);
+    else if(p.fb) sess.insertBefore(el("div","ar",(p.fb===3?"3 دورات. في اليوم المزدحم اكتفِ بدورتين.":"الأسبوع الأول دورتان فقط، ثم 3 دورات من 10 يناير.")+" توقف حين يبقى في يدك تكرار أو اثنان، أو عند أعلى المدى ولو بقي أكثر، واكتب المتبقي في الملاحظات. يُرفع الحمل حين تبلغ أعلى المدى في كل الدورات."),sBody);
     else if(p.split) sess.insertBefore(el("div","ar","تقسيم قصير (مستمر بعد مراجعة 13 ديسمبر): إحماء دقيقة ونصف ← دورتان من التمرينين، والإطالة داخل الراحة. المجموع الواقعي 12 إلى 15 دقيقة (الانتقال بين الجهتين وتبديل الأقراص يأخذ وقتًا، وهذا طبيعي). اكتب في الملاحظات لكل تمرين: كم تكرارًا كان باقيًا في يدك في آخر مجموعة. العدد متغير ضمن المدى: توقف حين يبقى تكرار أو اثنان، أو عند أعلى المدى ولو بقي أكثر، ويُرفع الحمل حين تبلغ أعلى المدى في الدورتين."),sBody);
     else sess.insertBefore(el("div","ar","الحد الأدنى هو الأساس كل يوم، والموسع إضافة حين يتسع الوقت (موسعة هذا الأسبوع: "+WK_EXT+"). ارفع الحمل في أي وضع إذا بقي في يدك 4 تكرارات فأكثر. الثوابت اليومية: بروتين 80 غ فأكثر، بلا حلويات، عجز سعرات، خطوات 8000 (ولا أقل من 6000)."),sBody);
     sBody.appendChild(el("div","shd",p.split?"1. الإحماء (≈ دقيقة ونصف)":min?"1. الإحماء (≈ 3 دقائق)":"1. الإحماء: روتين الصباح (≈ 5 دقائق)"));
@@ -748,7 +756,7 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
         var by={L:[],R:[]};
         ["L","R"].forEach(function(s){
           var row=el("div","sets"); row.appendChild(el("span","side",s));
-          for(var i=1;i<=sets;i++){var inp=input(k+s+i,"#"+i,rangeMax(tgt)); inp.dataset.ex=EX[id].n; if(min) inp.dataset.min="1"; if(pid){inp.dataset.pair="1"; inp.dataset.pid=pid;} if(circ) inp.dataset.rest=pid==="sp"?(nextPid==="sp"?15:60):((!nextPid&&i<sets)?CIRC_ROUND_REST:CIRC_REST); by[s].push(inp); row.appendChild(inp);}
+          for(var i=1;i<=sets;i++){var inp=input(k+s+i,"#"+i,rangeMax(tgt)); inp.dataset.ex=EX[id].n; if(min) inp.dataset.min="1"; if(pid){inp.dataset.pair="1"; inp.dataset.pid=pid;} if(circ) inp.dataset.rest=pid==="sp"?(nextPid==="sp"?15:60):((!nextPid&&i<sets)?CIRC_ROUND_REST:CIRC_REST); if(it[5]) inp.dataset.rest=it[5]; by[s].push(inp); row.appendChild(inp);}
           ex.appendChild(row);
         });
         seqs=[by.L,by.R];
@@ -757,7 +765,7 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
         var row=el("div","sets");
         if(type==="s") row.appendChild(el("span","side","sec"));
         if(type==="m") row.appendChild(el("span","side","min"));
-        for(var i=1;i<=sets;i++){var inp=input(k+i,type==="m"?"":"#"+i,type==="m"?0:rangeMax(tgt)); inp.dataset.ex=EX[id].n; if(min) inp.dataset.min="1"; if(pid){inp.dataset.pair="1"; inp.dataset.pid=pid;} if(circ) inp.dataset.rest=pid==="sp"?(nextPid==="sp"?15:60):((!nextPid&&i<sets)?CIRC_ROUND_REST:CIRC_REST); seq.push(inp); units.push([inp]); row.appendChild(inp);}
+        for(var i=1;i<=sets;i++){var inp=input(k+i,type==="m"?"":"#"+i,type==="m"?0:rangeMax(tgt)); inp.dataset.ex=EX[id].n; if(min) inp.dataset.min="1"; if(pid){inp.dataset.pair="1"; inp.dataset.pid=pid;} if(circ) inp.dataset.rest=pid==="sp"?(nextPid==="sp"?15:60):((!nextPid&&i<sets)?CIRC_ROUND_REST:CIRC_REST); if(it[5]) inp.dataset.rest=it[5]; seq.push(inp); units.push([inp]); row.appendChild(inp);}
         ex.appendChild(row);
         if(id==="plank") ex.appendChild(plankTimer(seq));
         seqs=[seq];
@@ -778,7 +786,7 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
       WALK_ALT.forEach(function(w){ var a=el("a",null,w[0]); a.href=yt(w[1]); a.target="_blank"; a.rel="noopener"; alt.appendChild(a); });
       wkBody.appendChild(alt);
     }
-    if(p.kind==="train"&&POST[p.name]){ sBody.appendChild(el("div","shd",p.fb?"3. الإطالة بعد التمرين (≈ دقيقتان)":p.split?"3. الإطالة (داخل راحة الدورتين، لا وقت إضافي)":min&&!kneeDay?"3. الإطالة بعد التمرين (≈ 3 دقائق)":"3. الإطالة بعد التمرين (≈ 5 دقائق)")); routine(sBody,null,p.split&&!p.fb?"اثبت ولا تتحرك؛ هذا وقت راحتك":"والعضلات دافئة",kneeDay?KNEE_POST:(min&&MIN_POST[p.name]?MIN_POST[p.name]:POST[p.name]),pre+"post",ds,false,true); }
+    if(p.kind==="train"&&POST[p.name]){ sBody.appendChild(el("div","shd",p.fb||p.test?"3. الإطالة بعد التمرين (≈ دقيقتان)":p.split?"3. الإطالة (داخل راحة الدورتين، لا وقت إضافي)":min&&!kneeDay?"3. الإطالة بعد التمرين (≈ 3 دقائق)":"3. الإطالة بعد التمرين (≈ 5 دقائق)")); routine(sBody,null,p.split&&!p.fb&&!p.test?"اثبت ولا تتحرك؛ هذا وقت راحتك":"والعضلات دافئة",kneeDay?KNEE_POST:(min&&MIN_POST[p.name]?MIN_POST[p.name]:POST[p.name]),pre+"post",ds,false,true); }
     if(p.kind!=="train"&&min){ sBody.appendChild(el("div","shd",(p.kind==="rest"?"2":"3")+". مرونة مختصرة (≈ 4 دقائق)")); routine(sBody,null,"3 حركات بشد متوسط بلا ألم، وتنفس بطيء، ولا ارتداد.",MIN_FLEX,pre+"flex",ds,false,true); }
     else if(p.kind!=="train"){ sBody.appendChild(el("div","shd",(p.kind==="rest"?"2":"3")+". جلسة المرونة (15–20 دقيقة)")); routine(sBody,null,"10 حركات، نحو 1.5 دقيقة لكل حركة. شد متوسط بلا ألم، وتنفس بطيء، ولا ارتداد. علّم كل حركة تنجزها، وسأحاسبك على ما تركته",FLEX,pre+"flex",ds,false,true); }
     sPaint();
@@ -926,7 +934,7 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
       var fd=load(pre+"e:food").trim(); if(fd) lines.push("Food:\n"+fd);
       var dur=durationFor(ds); if(dur) lines.push("Duration: "+dur);
       var n=load(pre+"note").trim(); if(n) lines.push("Notes: "+n);
-      if(lines.length>1&&isMin(ds)) lines.splice(1,0,p.fb?"Mode: strength, up to "+p.fb+" rounds":p.split?"Mode: short (~10 min)":"Mode: minimum (<= 30 min)"+(isCircuit(p,ds)?", circuit":""));
+      if(lines.length>1&&isMin(ds)) lines.splice(1,0,p.test?"Mode: strength test":p.fb?"Mode: strength, up to "+p.fb+" rounds":p.split?"Mode: short (~10 min)":"Mode: minimum (<= 30 min)"+(isCircuit(p,ds)?", circuit":""));
       if(lines.length===1) lines.push("(لا نتائج مسجلة)");
       return lines.join("\n");
   }
