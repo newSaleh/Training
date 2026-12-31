@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="app-version" content="20270101023000">
+<meta name="app-version" content="20270101030000">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
@@ -130,7 +130,8 @@ pre{white-space:pre-wrap;direction:ltr;text-align:left;font:400 .88rem/1.6 Plex,
 .sh .chips button{background:var(--field)}.sh .hlp{margin-top:6px}
 .stats{display:flex;gap:8px;margin-top:12px}.stats>div{flex:1 1 0;min-width:0;background:var(--field);border-radius:16px;padding:10px 6px;text-align:center}.stats b{display:block;font:800 1.12rem/1.5 Alex,Plex,sans-serif}.stats small{display:block;color:var(--mut);font-size:.78rem;line-height:1.5}
 #app.prog>.meas{grid-column:auto}
-.date{display:flex;justify-content:space-between;gap:12px}#sy{font-weight:400;font-size:.88rem}
+.date{display:flex;justify-content:space-between;gap:12px}.date .sy{font-weight:400;font-size:.88rem}
+.code,.codein{direction:ltr;text-align:center;font:800 1.5rem/1.6 Alex,sans-serif!important;letter-spacing:.04em}.codein{margin-bottom:10px}
 .trytag{flex:none;text-align:center;font-weight:600;margin-top:8px;opacity:.9}
 .keys{display:none}
 /* laptop: side menu, two columns at home, figure beside the controls in the player */
@@ -329,28 +330,51 @@ pre{white-space:pre-wrap;direction:ltr;text-align:left;font:400 .88rem/1.6 Plex,
 
   // practice mode: while SB is set, nothing is written to the device
   var SB=null;
-  // The private copy on claude.ai keeps its data in one database, so every device shows the same data. On GitHub Pages this stays off.
-  var ART=!!(window.claude&&window.claude.use);
-  var SY={q:{},known:{},ready:false,busy:{},t:null,state:ART?"wait":"off"};
-  if(ART) try{ SY.q=JSON.parse(localStorage.getItem("sy:q")||"{}")||{}; }catch(e){}
+  // ---- sync: same page on every device. Data goes to the owner's Firebase, encrypted here first with a key made from the 16-digit code ----
+  // The code never leaves the device; the database only sees an id made from it, dates, field names and unreadable values.
+  var SY_URL="https://qari-a10ce-default-rtdb.firebaseio.com/training/", DIRTY={};
+  function lsj(k){ try{ return JSON.parse(localStorage.getItem(k)||"{}")||{}; }catch(e){ return {}; } }
+  function lsw(k,v){ try{ localStorage.setItem(k,typeof v==="string"?v:JSON.stringify(v)); }catch(e){} }
+  var SY={code:"",q:lsj("sy:q"),ver:lsj("sy:ver"),state:"wait"}; try{ SY.code=localStorage.getItem("sy:code")||""; }catch(e){}
   function syKey(k){ var m=/^(tr|mem):(\d{4}-\d{2}-\d{2})(?::(.+))?$/.exec(k); return m?[m[2],m[1]==="mem"?"mem":m[3]]:null; }
-  function sySaveQ(){ try{ localStorage.setItem("sy:q",JSON.stringify(SY.q)); }catch(e){} }
-  function syPut(k,v){ var a=syKey(k); if(!a) return; (SY.q[a[0]]=SY.q[a[0]]||{})[a[1]]=v; sySaveQ(); syShow("save"); clearTimeout(SY.t); SY.t=setTimeout(syFlush,700); }
-  function syShow(st){ if(st) SY.state=st; var e=document.getElementById("sy"); if(e) e.textContent=syText(); }
-  function syText(){ return {off:"",wait:"يتصل...",ok:"متزامن",save:"يحفظ...",down:"غير متصل، يُحفظ هنا ثم يُرفع"}[SY.state]||""; }
-  function syFlush(){ if(!SY.db||!SY.ready) return; var ds=Object.keys(SY.q); if(!ds.length){ syShow("ok"); return; }
-    ds.forEach(function(d){ if(SY.busy[d]) return; SY.busy[d]=1; var part=JSON.parse(JSON.stringify(SY.q[d])), ref=SY.db.doc("days/"+d);
-      (SY.known[d]?ref.update(part):ref.set(part)).then(function(){ SY.known[d]=1; SY.busy[d]=0; SY.fail=0; var q=SY.q[d]||{}; Object.keys(part).forEach(function(f){ if(q[f]===part[f]) delete q[f]; }); if(!Object.keys(q).length) delete SY.q[d]; sySaveQ(); syFlush(); },
-        function(e){ SY.busy[d]=0; SY.fail=(SY.fail||0)+1; syShow("down"); if(e&&e.code==="invalid_argument"&&SY.known[d]&&SY.fail<3) delete SY.known[d]; clearTimeout(SY.t); SY.t=setTimeout(syFlush,Math.min(60000,3000*SY.fail)); }); }); }
-  function syApply(id,D){ var ch=false; if(id==="archive"){ Object.keys(D).forEach(function(d){ if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&typeof D[d]==="string"&&!localStorage.getItem("mem:"+d)){ localStorage.setItem("mem:"+d,D[d]); ch=true; } }); return ch; } Object.keys(D).forEach(function(f){ var v=D[f]; if(typeof v!=="string") return; if(id==="ui"){ if(/^ui:(foods|foodcnt|foodpin|groups)$/.test(f)&&!localStorage.getItem(f)) localStorage.setItem(f,v); return; }
-      if(!/^\d{4}-\d{2}-\d{2}$/.test(id)||(SY.q[id]&&f in SY.q[id])) return; if(f!=="mem"&&id<cutd) return; var k=f==="mem"?"mem:"+id:"tr:"+id+":"+f; if((localStorage.getItem(k)||"")===v) return; if(v) localStorage.setItem(k,v); else localStorage.removeItem(k); ch=true; }); return ch; }
-  function syStart(){ if(!ART) return; var late=setTimeout(function(){ if(!SY.ready) syShow("down"); },12000);
-    window.claude.use("db").then(function(db){ if(!db){ clearTimeout(late); syShow("down"); return; } SY.db=db;
-      db.collection("days").onSnapshot(function(sn){ var ch=false; sn.docChanges().forEach(function(c){ if(c.type==="removed"){ delete SY.known[c.doc.id]; return; } if(!sn.metadata.fromCache) SY.known[c.doc.id]=1; if(!c.doc.metadata.hasPendingWrites&&syApply(c.doc.id,c.doc.data()||{})) ch=true; });
-        if(!sn.metadata.fromCache){ sn.docs.forEach(function(d){ SY.known[d.id]=1; }); SY.ready=true; clearTimeout(late); syShow(Object.keys(SY.q).length?"save":"ok"); syFlush(); }
-        if(ch) syDraw(); },function(){ clearTimeout(late); syShow("down"); }); },function(){ clearTimeout(late); syShow("down"); }); }
-  function syDraw(){ if(PL||document.querySelector(".ov.open,.mealOv.open")||/INPUT|TEXTAREA/.test((document.activeElement||{}).tagName||"")){ SY.redraw=1; return; } SY.redraw=0; draw(); }
-  function store(k,v){ if(SB){ SB.v[k]=v==null?"":String(v); return; } if(ART&&load(k)!==(v==null?"":String(v))) syPut(k,v==null?"":String(v)); try{ if(v===""||v==null){localStorage.removeItem(k);} else {localStorage.setItem(k,v);} }catch(e){}}
+  function syName(d,f){ return f==="mem"?"mem:"+d:"tr:"+d+":"+f; }
+  function syPut(k,v){ var a=syKey(k); if(!a||!SY.code) return; (SY.q[a[0]]=SY.q[a[0]]||{})[a[1]]=v; lsw("sy:q",SY.q); syShow("save"); clearTimeout(SY.t); SY.t=setTimeout(syFlush,700); }
+  function syText(){ return !SY.code?"":({wait:"يتصل...",ok:"متزامن",save:"يحفظ...",down:"غير متصل، يُحفظ هنا ثم يُرفع",deny:"المزامنة غير مفعّلة في Firebase"}[SY.state]||""); }
+  function syShow(st){ if(st) SY.state=st; [].forEach.call(document.querySelectorAll(".sy"),function(e){ e.textContent=syText(); }); }
+  function hex(b){ return [].map.call(b,function(x){return ("0"+x.toString(16)).slice(-2);}).join(""); }
+  function syOpen(code){ var T=new TextEncoder(); return crypto.subtle.importKey("raw",T.encode(code),"PBKDF2",false,["deriveBits"]).then(function(k){ return crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:T.encode("training-sync-v1"),iterations:150000},k,384); })
+    .then(function(b){ b=new Uint8Array(b); SY.id=hex(b.slice(0,16)); return crypto.subtle.importKey("raw",b.slice(16),"AES-GCM",false,["encrypt","decrypt"]); }).then(function(k){ SY.key=k; }); }
+  function syEnc(d,f,v){ var iv=crypto.getRandomValues(new Uint8Array(12)); return crypto.subtle.encrypt({name:"AES-GCM",iv:iv,additionalData:new TextEncoder().encode(d+"/"+f)},SY.key,new TextEncoder().encode(v)).then(function(c){ c=new Uint8Array(c); var s=""; iv.forEach(function(x){s+=String.fromCharCode(x);}); c.forEach(function(x){s+=String.fromCharCode(x);}); return btoa(s); }); }
+  function syDec(d,f,t){ var s=atob(t),b=new Uint8Array(s.length); for(var i=0;i<s.length;i++) b[i]=s.charCodeAt(i); return crypto.subtle.decrypt({name:"AES-GCM",iv:b.slice(0,12),additionalData:new TextEncoder().encode(d+"/"+f)},SY.key,b.slice(12)).then(function(p){ return new TextDecoder().decode(p); }); }
+  function syNet(path,opt){ return fetch(SY_URL+SY.id+path+".json",Object.assign({cache:"no-store"},opt||{})).then(function(r){ if(r.status===401||r.status===403) throw {deny:1}; if(!r.ok) throw {code:r.status}; return r.json(); }); }
+  function syBad(e){ syShow(e&&e.deny?"deny":"down"); SY.fail=(SY.fail||0)+1; clearTimeout(SY.t); SY.t=setTimeout(syPull,Math.min(60000,4000*SY.fail)); }
+  function syDecDay(d,o){ var out={},fs=Object.keys(o||{}); return Promise.all(fs.map(function(f){ return syDec(d,f,o[f]).then(function(v){ out[f]=v; },function(){}); })).then(function(){ return out; }); }
+  // send what changed here; one request at a time
+  function syFlush(){ if(!SY.key||SY.busy) return; var ds=Object.keys(SY.q).slice(0,15); if(!ds.length){ syShow("ok"); return; } SY.busy=1; var sent={},body={},jobs=[];
+    ds.forEach(function(d){ sent[d]=Object.assign({},SY.q[d]); body["ver/"+d]={".sv":"timestamp"}; Object.keys(sent[d]).forEach(function(f){ jobs.push(syEnc(d,f,sent[d][f]).then(function(c){ body["days/"+d+"/"+f]=c; })); }); });
+    Promise.all(jobs).then(function(){ return syNet("",{method:"PATCH",body:JSON.stringify(body)}); }).then(function(){ SY.busy=0; SY.fail=0; ds.forEach(function(d){ var q=SY.q[d]||{}; Object.keys(sent[d]).forEach(function(f){ if(q[f]===sent[d][f]) delete q[f]; }); if(!Object.keys(q).length) delete SY.q[d]; }); lsw("sy:q",SY.q); syFlush(); },function(e){ SY.busy=0; syBad(e); }); }
+  function syApply(d,D){ var ch=false; if(!/^\d{4}-\d{2}-\d{2}$/.test(d)) return ch; Object.keys(D).forEach(function(f){ var v=D[f],k=syName(d,f); if((SY.q[d]&&f in SY.q[d])||(f!=="mem"&&d<cutd)||(localStorage.getItem(k)||"")===v) return; if(v) lsw(k,v); else localStorage.removeItem(k); ch=true; }); return ch; }
+  function syDays(ds){ return ds.length>8?syNet("/days").then(function(a){ return a||{}; }):Promise.all(ds.map(function(d){ return syNet("/days/"+d); })).then(function(l){ var o={}; ds.forEach(function(d,i){ o[d]=l[i]||{}; }); return o; }); }
+  // fetch the days another device changed
+  function syPull(){ if(!SY.key||SY.pulling) return; SY.pulling=1; syNet("/ver").then(function(V){ V=V||{}; var ds=Object.keys(V).filter(function(d){ return SY.ver[d]!==V[d]; }); if(!ds.length) return false;
+      return syDays(ds).then(function(A){ return Promise.all(ds.map(function(d){ return syDecDay(d,A[d]); })); }).then(function(L){ var ch=false; ds.forEach(function(d,i){ if(syApply(d,L[i])) ch=true; SY.ver[d]=V[d]; }); lsw("sy:ver",SY.ver); return ch; }); })
+    .then(function(ch){ SY.pulling=0; SY.fail=0; syShow(Object.keys(SY.q).length?"save":"ok"); if(ch) syDraw(); syFlush(); },function(e){ SY.pulling=0; syBad(e); }); }
+  // first link of a device: everything on both sides is kept, then the union goes to the others
+  function syJoin(code,must){ return syOpen(code).then(function(){ return Promise.all([syNet("/ver"),syNet("/days")]); }).then(function(r){ var V=r[0]||{},A=r[1]||{},ds=Object.keys(A); if(must&&!ds.length) throw {empty:1};
+      return Promise.all(ds.map(function(d){ return syDecDay(d,A[d]); })).then(function(L){ var F={}; ds.forEach(function(d,i){ Object.keys(L[i]).forEach(function(f){ F[syName(d,f)]=L[i][f]; }); });
+        SY.code=""; mergeIn(F); DIRTY={}; Object.keys(localStorage).forEach(function(k){ var a=syKey(k); if(a&&k.indexOf("tr:")===0&&a[0]>="2026-12-01") DIRTY[a[0]]=1; }); snapAll();
+        SY.code=code; lsw("sy:code",code); SY.q={}; Object.keys(localStorage).forEach(function(k){ var a=syKey(k); if(a&&F[k]!==localStorage.getItem(k)) (SY.q[a[0]]=SY.q[a[0]]||{})[a[1]]=localStorage.getItem(k); }); SY.ver=V; lsw("sy:q",SY.q); lsw("sy:ver",V); syShow("save"); syFlush(); }); }); }
+  function syDraw(){ if(PL||document.querySelector(".ov.open,.mealOv.open")||/INPUT|TEXTAREA/.test((document.activeElement||{}).tagName||"")) { SY.redraw=1; return; } SY.redraw=0; draw(); }
+  function syStart(){ if(!window.crypto||!crypto.subtle) return; var h=/^#sync=(\d{16})$/.exec(location.hash); if(h){ window.history.replaceState(null,"",location.pathname); if(h[1]!==SY.code){ syJoin(h[1],true).then(function(){ draw(); },function(e){ sySheet(syErr(e)); }); } }
+    if(SY.code&&!(h&&h[1]!==SY.code)) syOpen(SY.code).then(syPull);
+    setInterval(function(){ if(document.visibilityState==="visible"){ if(SY.redraw) syDraw(); if(SY.code) syPull(); } },15000);
+    document.addEventListener("visibilitychange",function(){ if(!SY.code) return; if(document.visibilityState==="visible") syPull(); else syFlush(); }); window.addEventListener("online",function(){ if(SY.code) syPull(); }); }
+  function syErr(e){ return e&&e.empty?"لا توجد بيانات بهذا الرمز. تأكد من الأرقام.":e&&e.deny?"قاعدة Firebase ترفض. أضف القاعدة (training) ثم حاول مرة أخرى.":"تعذّر الاتصال. تأكد من الإنترنت ثم حاول مرة أخرى."; }
+  function sySheet(msg){ sheet("المزامنة",function(b){ var ok=el("span","ok",msg||""); ok.setAttribute("role","status"); function go(c,must){ ok.textContent="يربط ويدمج..."; syJoin(c,must).then(function(){ sySheet("تم الربط. بيانات الجهازين صارت واحدة."); },function(e){ ok.textContent=syErr(e); }); }
+      if(SY.code){ var c=el("div","card"),n=el("div","code",SY.code.match(/.{4}/g).join(" ")); add(c,el("p",null,"رمز أجهزتك. أدخله مرة واحدة في كل جهاز، ولا تعطه لأحد."),n,copyBtn("big ink","نسخ الرمز",function(){ return SY.code; })); var s=el("p","sy",syText()); s.style.textAlign="center"; add(b,c,s,ok,btn("big","أوقف المزامنة على هذا الجهاز",function(){ SY.code=""; SY.key=null; ["sy:code","sy:q","sy:ver"].forEach(function(k){ localStorage.removeItem(k); }); SY.q={}; SY.ver={}; sySheet("توقفت. بياناتك باقية على هذا الجهاز."); })); return; }
+      var i=el("input"); i.type="text"; i.inputMode="numeric"; i.autocomplete="off"; i.placeholder="0000 0000 0000 0000"; i.setAttribute("aria-label","رمز المزامنة"); i.className="codein"; var val=function(){ return normDigits(i.value.replace(/[\s-]/g,""),0,16); };
+      add(b,el("p",null,"رمز واحد يجعل بيانات كل أجهزتك واحدة. تُدمج البيانات ولا يُحذف شيء."),i,btn("big ink","اربط هذا الجهاز",function(){ var v=val(); if(v.length!==16){ ok.textContent="الرمز 16 رقمًا."; return; } go(v,true); }),ok,el("p","lbl","ليس عندك رمز؟"),btn("big","أنشئ رمزًا جديدًا",function(){ var a=crypto.getRandomValues(new Uint32Array(16)); go([].map.call(a,function(x){return x%10;}).join(""),false); })); }); }
+  function store(k,v){ v=v==null?"":String(v); if(SB){ SB.v[k]=v; return; } if(load(k)!==v){ syPut(k,v); if(k.indexOf("tr:")===0) DIRTY[k.slice(3,13)]=1; } try{ if(v===""||v==null){localStorage.removeItem(k);} else {localStorage.setItem(k,v);} }catch(e){}}
   function load(k){ if(SB){ if(k in SB.v) return SB.v[k]; if(!/:as$/.test(k)&&(k.indexOf("tr:"+SB.ds+":")===0||k.indexOf("tr:"+iso(today)+":")===0)||k==="ui:pl") return ""; } try{return localStorage.getItem(k)||"";}catch(e){return "";}}
 
   function grow(t){ if(!t||!t.scrollHeight) return; t.style.height="auto"; t.style.height=(t.scrollHeight+2)+"px"; }
@@ -359,7 +383,6 @@ pre{white-space:pre-wrap;direction:ltr;text-align:left;font:400 .88rem/1.6 Plex,
   function pad(n){return (n<10?"0":"")+n;}
   function iso(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());}
 
-  function sure(t){ return ART?true:window.confirm(t); }  // the claude.ai frame has no confirm box
   function dayNow(){ var n=new Date(); return new Date(n.getFullYear(),n.getMonth(),n.getDate()-(n.getHours()<4?1:0)); }  // the day ends at 4 am
   var today=dayNow();
   var tdow=today.getDay();
@@ -473,7 +496,7 @@ pre{white-space:pre-wrap;direction:ltr;text-align:left;font:400 .88rem/1.6 Plex,
   function snapAll(){
     var seen={}; seen[iso(today)]=1;
     try{ Object.keys(localStorage).forEach(function(k){ var m=k.match(/^tr:(\d{4}-\d{2}-\d{2}):/); if(m) seen[m[1]]=1; }); }catch(e){}
-    Object.keys(seen).forEach(snap);
+    Object.keys(seen).forEach(function(d){ if(d===iso(today)||DIRTY[d]||!load("mem:"+d)) snap(d); });
   }
   var snapT=null;
   function snapSoon(){ clearTimeout(snapT); snapT=setTimeout(snapAll,600); }
@@ -596,7 +619,7 @@ pre{white-space:pre-wrap;direction:ltr;text-align:left;font:400 .88rem/1.6 Plex,
     if(!gn.length) gc.appendChild(el("span","lbl","لا توجد مجموعات بعد. أضف أصنافًا ثم اضغط «حفظ كمجموعة»."));
     gn.forEach(function(n){ var c=el("button","chip"+(mealDel?" del":(n===mealGroup?" sel":"")),(mealDel?"✕ ":"")+n); c.type="button";
       c.addEventListener("click",function(){
-        if(mealDel){ if(!sure("حذف المجموعة «"+n+"»؟")) return; var g=getGroups(); delete g[n]; setGroups(g); if(mealGroup===n) mealGroup=""; drawMeal(); return; }
+        if(mealDel){ if(!window.confirm("حذف المجموعة «"+n+"»؟")) return; var g=getGroups(); delete g[n]; setGroups(g); if(mealGroup===n) mealGroup=""; drawMeal(); return; }
         mealGroup=n; mealItems=(gs[n]||[]).slice(); drawMeal(); }); gc.appendChild(c); });
     var ga=document.getElementById("mealGrpActs"); ga.textContent="";
     function gbtn(t,fn){ var b=el("button","sec",t); b.type="button"; b.addEventListener("click",fn); ga.appendChild(b); }
@@ -605,7 +628,7 @@ pre{white-space:pre-wrap;direction:ltr;text-align:left;font:400 .88rem/1.6 Plex,
     gbtn("حفظ كمجموعة جديدة",function(){ var l=curList(); if(!l.length){ drawMeal(); return; }
       var n=(window.prompt("اسم المجموعة (مثل: وجبة بعد التمرين)")||"").trim(); if(!n){ drawMeal(); return; }
       var g=getGroups(); g[n]=l; setGroups(g); mealGroup=n; drawMeal(); });
-    if(mealGroup) gbtn("حذف «"+mealGroup+"»",function(){ if(!sure("حذف المجموعة «"+mealGroup+"»؟")) return; var g=getGroups(); delete g[mealGroup]; setGroups(g); mealGroup=""; drawMeal(); });
+    if(mealGroup) gbtn("حذف «"+mealGroup+"»",function(){ if(!window.confirm("حذف المجموعة «"+mealGroup+"»؟")) return; var g=getGroups(); delete g[mealGroup]; setGroups(g); mealGroup=""; drawMeal(); });
     var r=document.getElementById("mealRecent"); r.textContent="";
     var rf=sortedFoods(recentFoods().filter(function(x){return mealItems.indexOf(x)<0;}));
     if(!rf.length) r.appendChild(el("span","lbl","ستظهر هنا أصنافك التي تكررها."));
@@ -671,7 +694,7 @@ pre{white-space:pre-wrap;direction:ltr;text-align:left;font:400 .88rem/1.6 Plex,
   // Auto-update: when a newer version is published, reload once (saved data is untouched)
   var MYV=(document.querySelector('meta[name="app-version"]')||{}).content||"";
   var lastCheck=0;
-  function checkUpdate(){ if(ART) return;
+  function checkUpdate(){
     if(PL||Date.now()-lastCheck<30000) return; lastCheck=Date.now();
     fetch(location.pathname+"?check="+Date.now(),{cache:"no-store"}).then(function(r){return r.text();}).then(function(t){
       var m=t.match(/name="app-version" content="([^"]+)"/);
@@ -686,7 +709,7 @@ pre{white-space:pre-wrap;direction:ltr;text-align:left;font:400 .88rem/1.6 Plex,
   // refreshed in the background, so no reload on open; check only when coming back to an open app.
   var swCtl=!!(navigator.serviceWorker&&navigator.serviceWorker.controller);
   if(!swCtl) checkUpdate(); else lastCheck=Date.now();
-  if(!ART && "serviceWorker" in navigator && /^https?:/.test(location.protocol)){
+  if("serviceWorker" in navigator && /^https?:/.test(location.protocol)){
     window.addEventListener("load",function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); });
   }
   document.addEventListener("visibilitychange",function(){ if(document.visibilityState==="visible") checkUpdate(); });
@@ -826,7 +849,6 @@ pre{white-space:pre-wrap;direction:ltr;text-align:left;font:400 .88rem/1.6 Plex,
       var c1=el("div","card"),c2=el("div","card"),c3=el("div","card");
       add(c1,fld("الخطوات",numIn(pre+"steps",0,"",5))); add(c2,fld("النوم (ساعات)",si),sl,btn("big ink","إضافة فترة نوم",function(){ openSleep(push(sl)); })); add(c3,el("h3",null,"الأكل"),fd,btn("big ink","إضافة وجبة",function(){ openMeal(push(fd)); }));
       var cp=copyBtn("big ink","نسخ التقرير",function(){ return eodText(ds,d.getDay()); }); cp.style.marginTop="14px"; add(b,c1,c2,c3,cp); }); }
-  var WALK=ART?"https://newsaleh.github.io/Training/walk/":"walk/";
   // ---- home ----
   var TAB="home", WK=0;
   function mins(p){ return p.test?20:p.fb===3?35:p.fb?25:15; }
@@ -838,14 +860,14 @@ pre{white-space:pre-wrap;direction:ltr;text-align:left;font:400 .88rem/1.6 Plex,
     return w; }
   function home(R){ var cw=el("div","cols"),r=el("div"),r2=el("div"); add(cw,r,r2); add(R,cw);
     var p=plan(TODAY),pre="tr:"+TODAY+":",tr=p.kind==="train",dn=isDone(TODAY),hero=el("section","hero"),its=tr?dayItems(p,TODAY):[];
-    var dl=el("div","date",DAY_AR[tdow]+" "+today.getDate()+"/"+(today.getMonth()+1)); if(ART){ var sy=el("span",null,syText()); sy.id="sy"; sy.setAttribute("role","status"); add(dl,sy); } add(r,dl);
+    var dl=el("div","date",DAY_AR[tdow]+" "+today.getDate()+"/"+(today.getMonth()+1)); if(SY.code){ var sy=el("span","sy",syText()); sy.setAttribute("role","status"); add(dl,sy); } add(r,dl);
     var pg=plGet();
     if(tr){ hero.style.background=dn?"var(--grn)":/B$/.test(p.name)?"var(--red)":"var(--blue)";
       add(hero,el("h1",null,dn?"تم تمرين اليوم":"اليوم تمرين"),el("p",null,dn?(durationFor(TODAY)?"المدة "+durationFor(TODAY):"أحسنت الالتزام"):its.length+" تمارين · "+(p.fb===3?"3 دورات":"دورتان")+" · نحو "+mins(p)+" دقيقة"),figBox(its[0][0],true));
       if(dn) add(hero,copyBtn("big","نسخ التقرير",function(){ return report(TODAY,tdow,p); })); else add(hero,btn("big",pg?"أكمل التمرين":"ابدأ التمرين",function(){ start(pg?pg.i:0); }));
       if(dn){ hero.lastChild.lastChild.style.color="#fff"; add(hero,btn("big dim",pg?"أكمل الإعادة":"أعد أو عدّل",function(){ if(pg) start(pg.i); else redo(); })); }
     } else { hero.style.background="var(--grn)"; add(hero,el("h1",null,"لا تمرين اليوم"),el("p",null,dn?"مشيت اليوم. انتهى المطلوب.":"امشِ 30 دقيقة فقط"),figBox("walkEasy",true),btn("big",dn?"✓ مشيت (تراجع)":"مشيت اليوم",function(){ store(pre+"wlk",dn?"":"1"); snapSoon(); draw(); }));
-      if(!dn){ var a=el("a","big dim","مؤقت المشي"); a.href=WALK+"?p=short"; if(ART){ a.target="_blank"; a.rel="noopener"; } add(hero,a); }
+      if(!dn){ var a=el("a","big dim","مؤقت المشي"); a.href="walk/?p=short"; add(hero,a); }
       for(var q=1;q<8;q++){ var nd=new Date(today); nd.setDate(today.getDate()+q); if(plan(iso(nd)).kind==="train") break; }
       add(hero,btn("big dim","التمرين القادم: "+(q===1?"غدًا":DAY_AR[nd.getDay()]),function(){ daySheet(iso(nd)); })); }
     hero.style.setProperty("--fb",hero.style.background); add(r,hero);
@@ -886,23 +908,24 @@ pre{white-space:pre-wrap;direction:ltr;text-align:left;font:400 .88rem/1.6 Plex,
   // ---- more ----
   function more(r){ var t=el("h1",null,"المزيد"); t.style.margin="0 4px 14px"; add(r,t);
     function row(a,b,fn){ var x=btn("row",null,fn),s=el("span","tx"); add(s,el("b",null,a),el("small",null,b)); add(x,s); x.style.padding="14px 18px"; add(r,x); }
+    row("المزامنة",SY.code?"الجوال واللابتوب ببيانات واحدة":"اربط الجوال واللابتوب برمز واحد",function(){ sySheet(); });
     row("التقارير السابقة","تقرير كل يوم محفوظ تلقائيًا",function(){ sheet("التقارير السابقة",function(b){ var l=memDates(); if(!l.length) add(b,el("p",null,"لا تقارير بعد.")); else add(b,copyBtn("big ink","نسخ الكل",function(){ return l.slice().reverse().map(function(d){return load("mem:"+d);}).join("\n\n"); }));
       l.forEach(function(ds){ var d=dt(ds),c=el("details","card"),s=el("summary",null,DAY_AR[d.getDay()]+" "+d.getDate()+"/"+(d.getMonth()+1)); s.style.fontWeight="600"; add(c,s,el("pre",null,load("mem:"+ds)),copyBtn("big ink","نسخ",function(){return load("mem:"+ds);})); add(b,c); }); }); });
     row("نهاية اليوم","الخطوات والنوم والأكل، اختياري",eodSheet);
-    row("مؤقت المشي","مشي الفترات",function(){ location.href="walk/"; }); if(ART){ var wl=el("a","row"),ws=r.lastChild; while(ws.firstChild) wl.appendChild(ws.firstChild); wl.href=WALK; wl.target="_blank"; wl.rel="noopener"; wl.style.cssText="padding:14px 18px;text-decoration:none;color:inherit"; ws.replaceWith(wl); }
+    row("مؤقت المشي","مشي الفترات",function(){ location.href="walk/"; });
     row("كل التمارين","الشرح والفيديو",function(){ sheet("كل التمارين",function(b){ Object.keys(X).concat(Object.keys(EX).filter(function(k){ return !X[k]&&["warmup","lowerVid","morningVid","morningSearch","walk","walkDaily"].indexOf(k)<0; })).forEach(function(id){ var x=btn("row",null,function(){ howTo(id); }),s=el("span","tx"),n=el("b"); add(n,el("bdi",null,EX[id].n)); add(s,n,el("small",null,EX[id].ar)); if(PO[id]){ var w=el("span","sw"); w.style.background=col(id); w.style.setProperty("--fb",col(id)); add(w,figBox(id)); w.firstChild.style.height="100%"; add(x,w); } add(x,s); add(b,x); }); }); });
     row("القواعد","متى تتوقف ومتى ترفع الوزن",function(){ sheet("القواعد",function(b){ var l=el("ol","how"); ["توقف حين يبقى في يدك تكرار أو اثنان، أو عند أعلى العدد المطلوب.","إن بلغت أعلى العدد في كل الدورات، يُرفع الوزن.","تعب العضلة مقبول. الألم أو الوخز أو التنميل يعني التوقف والتعديل.","3 تمارين في الأسبوع، ولا أقل من 2. في اليوم المزدحم تكفي دورتان.","8000 خطوة يوميًا، ولا أقل من 6000.","قس الخصر والوزن كل أحد على الريق."].forEach(function(t){ add(l,el("li",null,t)); }); add(b,l); }); });
     row(dark()?"الوضع الفاتح":"الوضع الداكن","تغيير ألوان الشاشة",function(){ setTheme(dark()?"light":"dark"); draw(); });
     row(load("ui:mute")?"الصوت مغلق":"الصوت يعمل","تنبيهات العدّ والراحة",function(){ store("ui:mute",load("ui:mute")?"":"1"); draw(); });
-    if(!ART) row("نسخة احتياطية",load("ui:bk")?"آخر نسخة من هذا الجهاز: "+dt(load("ui:bk")).getDate()+"/"+(dt(load("ui:bk")).getMonth()+1):"لم تحفظ نسخة بعد",function(){ sheet("نسخة احتياطية",function(b){ var ok=el("span","ok"),f=el("input"); ok.setAttribute("role","status"); f.type="file"; f.accept=".txt,.json,text/plain,application/json"; f.style.display="none";
+    row("نسخة احتياطية",load("ui:bk")?"آخر نسخة من هذا الجهاز: "+dt(load("ui:bk")).getDate()+"/"+(dt(load("ui:bk")).getMonth()+1):"لم تحفظ نسخة بعد",function(){ sheet("نسخة احتياطية",function(b){ var ok=el("span","ok"),f=el("input"); ok.setAttribute("role","status"); f.type="file"; f.accept=".txt,.json,text/plain,application/json"; f.style.display="none";
       f.addEventListener("change",function(){ if(!f.files[0]) return; var rd=new FileReader(); rd.onload=function(){ var o=null; try{ o=JSON.parse(String(rd.result).trim()); }catch(e){} f.value=""; if(!o||!o.trainingBackup||!o.data){ ok.textContent="هذا ليس ملف نسخة احتياطية."; return; } mergeIn(o.data); ok.textContent="تم الدمج."; setTimeout(function(){ location.reload(); },500); }; rd.readAsText(f.files[0]); });
       var sv=btn("big ink","حفظ الملف",function(){ snapAll(); var o={}; Object.keys(localStorage).forEach(function(k){ if(OWN.test(k)) o[k]=localStorage.getItem(k); }); var nm="training-backup-"+TODAY+".txt",tx=JSON.stringify({trainingBackup:1,at:new Date().toISOString(),data:o}),fl=null;
         function down(){ var a=el("a"),u=URL.createObjectURL(new Blob([tx],{type:"text/plain"})); a.href=u; a.download=nm; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){URL.revokeObjectURL(u);},9000); ok.textContent="حُفظ الملف في التنزيلات."; store("ui:bk",TODAY); }
         try{ fl=new File([tx],nm,{type:"text/plain"}); }catch(e){}
         if(fl&&navigator.canShare&&navigator.canShare({files:[fl]})&&/iPhone|iPad|Android/.test(navigator.userAgent)) navigator.share({files:[fl]}).then(function(){ ok.textContent="تم."; store("ui:bk",TODAY); },function(e){ if(e&&e.name!=="AbortError") down(); }); else down(); });
       var rs=btn("big","استعادة أو دمج ملف",function(){ f.click(); }); rs.style.marginTop="10px"; add(b,el("p",null,"احفظ الملف في (الملفات) على هاتفك، أو أرسله إلى أستاذك. ودمج ملف من جهاز آخر يضيف الناقص، ولا يحذف شيئًا من هذا الجهاز."),sv,rs,f,ok); }); });
-    if(!ART) row("تحديث الصفحة","النسخة "+MYV,function(){ location.replace(location.pathname+"?v="+Date.now()); });
-    if(!ART) row("حذف البيانات","التقارير السابقة لا تُحذف",function(){ if(!sure("سيُحذف كل ما سجّلته، وتبقى التقارير السابقة. هل أنت متأكد؟")) return; Object.keys(localStorage).forEach(function(k){ if(k.indexOf("tr:")===0) localStorage.removeItem(k); }); location.reload(); }); }
+    row("تحديث الصفحة","النسخة "+MYV,function(){ location.replace(location.pathname+"?v="+Date.now()); });
+    row("حذف البيانات","التقارير السابقة لا تُحذف",function(){ if(!confirm("سيُحذف كل ما سجّلته، وتبقى التقارير السابقة. هل أنت متأكد؟")) return; Object.keys(localStorage).forEach(function(k){ if(k.indexOf("tr:")===0) localStorage.removeItem(k); }); location.reload(); }); }
   function draw(){ var r=$("app"); r.textContent=""; r.className=TAB; ({home:home,prog:progress,more:more})[TAB](r); [].forEach.call(document.querySelectorAll(".tabs button"),function(b){ var on=b.dataset.t===TAB; b.classList.toggle("on",on); if(on) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current"); }); }
   [].forEach.call(document.querySelectorAll(".tabs button"),function(b){ b.addEventListener("click",function(){ TAB=b.dataset.t; WK=0; draw(); scrollTo(0,0); }); });
   // ---- player ----
