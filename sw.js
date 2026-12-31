@@ -1,10 +1,11 @@
 // Service worker: open the app instantly from the on-device copy, refresh it in the background.
 // A page edit needs no change here: the next open after an edit shows the new version.
 // Change CACHE only if the list of files below changes.
-const CACHE = 'training-v1';
+const CACHE = 'training-v2';
 const CORE = [
   'index.html', 'walk/index.html', 'manifest.json',
-  'icon.svg', 'favicon-32.png', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'
+  'icon.svg', 'favicon-32.png', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
+  'fonts/alexandria-arabic.woff2', 'fonts/alexandria-latin.woff2', 'fonts/plex-arabic-400.woff2', 'fonts/plex-arabic-600.woff2'
 ];
 
 self.addEventListener('install', (e) => {
