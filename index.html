@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="app-version" content="20261231203000">
+<meta name="app-version" content="20261231210000">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
@@ -127,6 +127,36 @@ pre{white-space:pre-wrap;direction:ltr;text-align:left;font:400 .88rem/1.6 Plex,
 .pro{display:flex;align-items:flex-end;gap:5px;height:64px;margin-top:10px}.pro i{flex:1;max-width:26px;border-radius:6px 6px 3px 3px;background:var(--c)}
 .line{width:100%;height:110px;margin-top:8px;overflow:visible}
 @media(min-width:900px){.ov,.mealOv{align-items:center}.sh,.mealBox{border-radius:30px}}
+.keys{display:none}
+/* laptop: side menu, two columns at home, figure beside the controls in the player */
+@media(min-width:960px){
+  body{padding-inline-start:216px}
+  #app{max-width:1160px;padding:34px 40px 48px}
+  .tabs{inset:0 0 0 auto;width:216px;flex-direction:column;justify-content:flex-start;padding:38px 16px;box-shadow:none;border:0;border-inline-end:1px solid var(--line)}
+  :root[data-theme=dark] .tabs{border-top:0}
+  .tabs button{flex:none;max-width:none;min-height:56px;text-align:start;padding:0 20px;font-size:1.1rem}
+  .tabs button:not(.on):hover,.row:hover,.wnav button:hover:not(:disabled){background:var(--field)}
+  .cols{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:30px;align-items:start}
+  .cols .wnav{margin-top:0}
+  .hero{padding:32px 32px 30px}.hero h1{font-size:3rem}.hero p{font-size:1.15rem}.hero .fig{height:min(38vh,320px)}
+  .wd i{height:104px}.wd{font-size:.85rem}.wd b{width:28px;height:44px}.wd.tr b{width:42px;height:98px}.week:before{top:60px}
+  #app.prog,#app.more{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;align-items:start}
+  #app.prog>h1,#app.prog>.hero,#app.prog>.sec,#app.prog>.lbl,#app.more>h1{grid-column:1/-1}
+  #app.prog>.card,#app.prog>.row,#app.more>.row{margin:0}#app.prog>.sec{margin:16px 4px 0}
+  #pl{padding:22px 40px 24px}#pl>*{max-width:1120px}
+  #pl.fin>*,#pl.rest>.pb{max-width:640px}
+  #pl.work .pb{position:relative;justify-content:center;padding-inline-end:55%}
+  #pl.work .stage{position:absolute;inset-block:12px 34px;inset-inline-end:0;width:51%;max-height:none;margin:0}
+  #pl.work .pt{margin:0 0 10px}#pl.work .pt h2{font-size:2.2rem}#pl.work .pt p{font-size:1.1rem}
+  #pl.work .step{margin:20px 0 12px}.num{font-size:5rem}.sq{width:76px;height:76px}.beat{font-size:8rem}
+  .cd{font-size:min(46vh,18rem)}
+  .sh{max-width:680px;padding:26px 28px 30px}
+}
+@media(min-width:960px) and (hover:hover){
+  .keys{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 20px;flex:none;font-size:.92rem;font-weight:600;margin-top:10px}
+  .keys kbd{font:700 .85rem Alex,sans-serif;background:rgba(255,255,255,.2);border-radius:8px;padding:3px 9px;margin-left:7px;direction:ltr;display:inline-block}
+  .rest .keys kbd{background:rgba(23,18,77,.12)}
+}
 @media(max-height:700px){.stage{min-height:110px}.num{font-size:3.2rem}.sq{width:56px;height:56px}.pt h2{font-size:1.45rem}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -763,7 +793,7 @@ pre{white-space:pre-wrap;direction:ltr;text-align:left;font:400 .88rem/1.6 Plex,
       if(tr) pl.style.background=/B$/.test(p.name)?"var(--red)":"var(--blue)"; else if(dn) pl.style.background="var(--grn)"; if(tr&&!dn&&ds<TODAY) pl.style.opacity=".35";
       b.setAttribute("aria-label",DAY_AR[i]+(tr?": تمرين":": مشي")+(dn?"، تم":"")); add(b,h,document.createTextNode(DAY_AR[i].replace("ال","")),el("span",null,String(d.getDate()))); add(w,b); })(); }
     return w; }
-  function home(r){
+  function home(R){ var cw=el("div","cols"),r=el("div"),r2=el("div"); add(cw,r,r2); add(R,cw);
     var p=plan(TODAY),pre="tr:"+TODAY+":",tr=p.kind==="train",dn=isDone(TODAY),hero=el("section","hero"),its=tr?dayItems(p,TODAY):[];
     add(r,el("div","date",DAY_AR[tdow]+" "+today.getDate()+"/"+(today.getMonth()+1)));
     var pg=plGet();
@@ -779,8 +809,8 @@ pre{white-space:pre-wrap;direction:ltr;text-align:left;font:400 .88rem/1.6 Plex,
     if(eodDs()<=EOD_HOME_UNTIL){ var e=el("div","card"); add(e,el("h3",null,"تقرير الليلة"),el("p",null,"آخر تقرير للخطوات والنوم والأكل."),btn("big ink","افتح التقرير",eodSheet)); add(r,e); }
     if(tdow===0){ var m=el("div","card"),ok=el("span","ok"); add(m,el("h3",null,"قياس الأحد"),el("p",null,"على الريق. الخصر: إصبعان تحت السرة."),fld("الخصر (سم)",numIn(pre+"m:belly",1,"")),fld("الوزن (كغ)",numIn(pre+"m:weight",1,"")),copyBtn("big ink","نسخ القياس",function(){ return "Sunday "+TODAY+"\nBelly: "+(load(pre+"m:belly")||"-")+" cm\nWeight: "+(load(pre+"m:weight")||"-")+" kg"; })); add(r,m); }
     var nv=el("div","wnav"),pv=btn("","›",function(){ WK--; draw(); }),nt=btn("","‹",function(){ WK++; draw(); }); pv.setAttribute("aria-label","الأسبوع السابق"); nt.setAttribute("aria-label","الأسبوع القادم"); pv.disabled=WK<=-4; nt.disabled=WK>=4;
-    add(nv,pv,el("h2",null,WK===0?"هذا الأسبوع":WK===1?"الأسبوع القادم":WK===-1?"الأسبوع الماضي":WK<0?"قبل "+(-WK)+" أسابيع":"بعد "+WK+" أسابيع"),nt); add(r,nv,weekBar());
-    if(tr){ add(r,el("h2","sec","تمارين اليوم")); its.forEach(function(it){ var id=it[0],b=btn("row",null,function(){ howTo(id); }),s=el("span","sw"),t=el("span","tx"),pl=platesOf(id,TODAY); s.style.background=col(id); s.style.setProperty("--fb",col(id)); add(s,figBox(id)); s.firstChild.style.height="100%"; var nm=el("b"); add(nm,el("bdi",null,EX[id].n)); add(t,nm,el("small",null,range(id,it))); add(b,s,t,pl?el("span","kg",kgOf(pl)+" كغ"):null); add(r,b); }); }
+    add(nv,pv,el("h2",null,WK===0?"هذا الأسبوع":WK===1?"الأسبوع القادم":WK===-1?"الأسبوع الماضي":WK<0?"قبل "+(-WK)+" أسابيع":"بعد "+WK+" أسابيع"),nt); add(r2,nv,weekBar());
+    if(tr){ add(r2,el("h2","sec","تمارين اليوم")); its.forEach(function(it){ var id=it[0],b=btn("row",null,function(){ howTo(id); }),s=el("span","sw"),t=el("span","tx"),pl=platesOf(id,TODAY); s.style.background=col(id); s.style.setProperty("--fb",col(id)); add(s,figBox(id)); s.firstChild.style.height="100%"; var nm=el("b"); add(nm,el("bdi",null,EX[id].n)); add(t,nm,el("small",null,range(id,it))); add(b,s,t,pl?el("span","kg",kgOf(pl)+" كغ"):null); add(r2,b); }); }
   }
   // ---- progress: read from the saved reports ----
   // exercise name in an old report -> id (old names included); walks and warm-up videos are skipped
@@ -824,7 +854,7 @@ pre{white-space:pre-wrap;direction:ltr;text-align:left;font:400 .88rem/1.6 Plex,
       var rs=btn("big","استعادة أو دمج ملف",function(){ f.click(); }); rs.style.marginTop="10px"; add(b,el("p",null,"احفظ الملف في (الملفات) على هاتفك، أو أرسله إلى أستاذك. ودمج ملف من جهاز آخر يضيف الناقص، ولا يحذف شيئًا من هذا الجهاز."),sv,rs,f,ok); }); });
     row("تحديث الصفحة","النسخة "+MYV,function(){ location.replace(location.pathname+"?v="+Date.now()); });
     row("حذف البيانات","التقارير السابقة لا تُحذف",function(){ if(!confirm("سيُحذف كل ما سجّلته، وتبقى التقارير السابقة. هل أنت متأكد؟")) return; Object.keys(localStorage).forEach(function(k){ if(k.indexOf("tr:")===0) localStorage.removeItem(k); }); location.reload(); }); }
-  function draw(){ var r=$("app"); r.textContent=""; ({home:home,prog:progress,more:more})[TAB](r); [].forEach.call(document.querySelectorAll(".tabs button"),function(b){ var on=b.dataset.t===TAB; b.classList.toggle("on",on); if(on) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current"); }); }
+  function draw(){ var r=$("app"); r.textContent=""; r.className=TAB; ({home:home,prog:progress,more:more})[TAB](r); [].forEach.call(document.querySelectorAll(".tabs button"),function(b){ var on=b.dataset.t===TAB; b.classList.toggle("on",on); if(on) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current"); }); }
   [].forEach.call(document.querySelectorAll(".tabs button"),function(b){ b.addEventListener("click",function(){ TAB=b.dataset.t; WK=0; draw(); scrollTo(0,0); }); });
   // ---- player ----
   var PL=null, pl=$("pl"), tmr=null;
@@ -845,9 +875,9 @@ pre{white-space:pre-wrap;direction:ltr;text-align:left;font:400 .88rem/1.6 Plex,
   function nextWork(i){ for(;i<PL.S.length;i++) if(PL.S[i].k==="set") return PL.S[i]; }
   function go(i){ CNT=null; PL.i=i; store("ui:pl",JSON.stringify({ds:PL.ds,i:i})); var s=PL.S[i],pre="tr:"+PL.ds+":",N=PL.S.length;
     if(s.k!=="move"||s.head!=="الإحماء") store(pre+"am","1"); if(s.k==="fin"||s.head==="الإطالة") store(pre+"wk","1"); if(s.k==="fin"){ store(pre+"post","1"); store("ui:pl",""); pause(); snapAll(); }
-    pl.className="open"+(s.k==="rest"?" rest":s.k==="fin"?" fin":""); var bg=s.k==="rest"?"var(--yel)":s.k==="set"?col(s.id):"var(--vio)"; pl.style.backgroundColor=bg; pl.style.setProperty("--fb",bg); $("strip").style.background=s.k==="rest"||s.k==="fin"?"":bg;
+    pl.className="open"+(s.k==="rest"?" rest":s.k==="fin"?" fin":" work"); var bg=s.k==="rest"?"var(--yel)":s.k==="set"?col(s.id):"var(--vio)"; pl.style.backgroundColor=bg; pl.style.setProperty("--fb",bg); $("strip").style.background=s.k==="rest"||s.k==="fin"?"":bg;
     pl.textContent=""; var top=el("div","ptop"),x=btn("","✕",ask),bk=btn("","→",function(){ if(PL.i>0){ var j=PL.i-1; while(j>0&&PL.S[j].k==="rest") j--; go(j); } }),bar=el("div","bar"),f=el("i"),ck=el("div","clk",""); x.setAttribute("aria-label","خروج"); bk.setAttribute("aria-label","الخطوة السابقة"); f.style.width=Math.round(i/(N-1)*100)+"%"; add(bar,f); ck.id="clk"; add(top,s.k==="fin"?null:x,i&&s.k!=="fin"?bk:null,bar,ck); add(pl,top);
-    var b=el("div","pb"); add(pl,b); PL.go=function(){ go(PL.i+1); }; PL.cnt=PL.dec=PL.inc=null; ({move:vMove,set:vSet,rest:vRest,fin:vFin})[s.k](b,s); pl.scrollTop=0; tickPl(); }
+    var b=el("div","pb"); add(pl,b); PL.go=function(){ go(PL.i+1); }; PL.cnt=PL.dec=PL.inc=null; ({move:vMove,set:vSet,rest:vRest,fin:vFin})[s.k](b,s); if(s.k!=="fin"){ var ks=el("div","keys"); [["Space",s.k==="set"?"تم":s.k==="rest"?"تخطَّ الراحة":"التالي"],PL.cnt?["S",s.k==="set"?"عُدّ معي":"المؤقت"]:null,PL.inc?["↑ ↓","العدد"]:null,["Esc","خروج"]].forEach(function(q){ if(q){ var e=el("span"); add(e,el("kbd",null,q[0]),document.createTextNode(q[1])); add(ks,e); } }); add(pl,ks); } pl.scrollTop=0; tickPl(); }
   function ask(){ if(CNT&&!CNT.rest) CNT=null; sheet("إيقاف التمرين؟",function(b){ var a=btn("big ink","متابعة التمرين",function(){ closeSheet(); if(PL&&PL.S[PL.i].k==="set") go(PL.i); }), c=btn("row",null,function(){ ov.classList.remove("open"); shut(); }), d=btn("row",null,function(){ ov.classList.remove("open"); go(PL.S.length-1); });
       add(c,add(el("span","tx"),el("b",null,"أكمله لاحقًا"),el("small",null,"يبقى مكانك محفوظًا اليوم"))); add(d,add(el("span","tx"),el("b",null,"إنهاء الآن"),el("small",null,"تُحفظ الدورات التي أديتها"))); a.style.marginBottom="12px"; add(b,a,c,d); }); }
   function head(b,s,pills){ var t=el("div","pt"),h=el("h2"); add(h,el("bdi",null,EX[s.id].n)); add(t,h,el("p",null,X[s.id]?X[s.id].ar:EX[s.id].ar)); var p=el("div","pills"); pills.forEach(function(q,i){ if(q) add(p,el("span","pill"+(i===0?" hi":""),q)); }); add(t,p); add(b,t); var st=el("div","stage"); add(st,figBox(s.id,true)); add(b,st); return st; }
