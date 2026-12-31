@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="app-version" content="20261231213000">
+<meta name="app-version" content="20261231220000">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
@@ -769,21 +769,25 @@ pre{white-space:pre-wrap;direction:ltr;text-align:left;font:400 .88rem/1.6 Plex,
         dayItems(p,ds).forEach(function(it){ var c=el("div","card"); c.style.borderInlineStart="8px solid "+col(it[0]); var h=el("h3","en",EX[it[0]].n); h.style.textAlign="right"; add(c,h); var pl=platesOf(it[0],ds); add(c,el("span","lbl",range(it[0],it)+(pl?" · "+kgOf(pl)+" كغ":"")));
           if(ds<=TODAY) (it[3]==="lr"?["L","R"]:[""]).forEach(function(s){ var r=el("div","nin"); if(s) add(r,el("span",null,s==="L"?"يسار":"يمين")); for(var i=1;i<=it[1];i++) add(r,numIn(pre+it[0]+":"+s+i,0,EX[it[0]].n+" "+s+i)); add(c,r); });
           add(b,c); }); }
+      if(ds<=TODAY&&ds>=cutd) add(b,btn("big ink","الخطوات والنوم والأكل",function(){ eodSheet(ds); }));
       if(ds<=TODAY){ var n=noteBox(ds); n.style.margin="14px 0 10px"; add(b,n,copyBtn("big ink","نسخ التقرير",function(){ return report(ds,d.getDay(),p); })); }
     }); }
   // ---- end of day (steps / sleep / food): shown on the home screen until 31 Dec 2026, then only in «المزيد» ----
   var EOD_HOME_UNTIL="2026-12-31";
   function eodDs(){ var n=new Date(); return iso(new Date(n.getFullYear(),n.getMonth(),n.getDate()-(n.getHours()<4?1:0))); }
-  function eodSheet(){ var ds=eodDs(),pre="tr:"+ds+":e:",d=dt(ds);
-    sheet("نهاية يوم "+DAY_AR[d.getDay()],function(b){
+  function eodSheet(day){ var mx=eodDs(),ds=typeof day==="string"?day:mx,pre="tr:"+ds+":e:",d=dt(ds);
+    function near(n){ var x=dt(ds); x.setDate(x.getDate()+n); return iso(x); }
+    sheet("نهاية اليوم",function(b){
+      var nv=el("div","wnav"),pv=btn("","›",function(){ eodSheet(near(-1)); }),nt=btn("","‹",function(){ eodSheet(near(1)); }); nv.style.margin="0 0 4px"; pv.setAttribute("aria-label","اليوم السابق"); nt.setAttribute("aria-label","اليوم التالي"); pv.disabled=near(-1)<cutd; nt.disabled=ds>=mx;
+      add(nv,pv,el("h2",null,DAY_AR[d.getDay()]+" "+d.getDate()+"/"+(d.getMonth()+1)+(ds===mx?" (اليوم)":"")),nt); add(b,nv);
       var sl=el("textarea"),fd=el("textarea"),si=numIn(pre+"sleep","time","");
       function sum(){ var t=0; sl.value.split("\n").forEach(function(l){ var m=l.match(/\((\d+):(\d\d)\)\s*$/); if(m) t+=+m[1]*60+ +m[2]; }); if(t){ si.value=Math.floor(t/60)+":"+pad(t%60); store(pre+"sleep",si.value); } }
-      function area(t,k,ph,fn){ t.value=load(pre+k); t.placeholder=ph; t.setAttribute("aria-label",ph); t.addEventListener("input",function(){ store(pre+k,t.value); if(fn) fn(); snapSoon(); }); }
+      function area(t,k,ph,fn){ t.value=load(pre+k); t.placeholder=ph; t.setAttribute("aria-label",ph); t.addEventListener("input",function(){ store(pre+k,t.value); grow(t); if(fn) fn(); snapSoon(); }); setTimeout(function(){grow(t);},0); }
       function push(t){ return function(line){ var v=t.value.replace(/\s+$/,""); t.value=(v?v+"\n":"")+line; t.dispatchEvent(new Event("input")); }; }
       area(sl,"sleeplog","فترات النوم",sum); area(fd,"food","الوجبات: سطر لكل وجبة");
       var c1=el("div","card"),c2=el("div","card"),c3=el("div","card");
       add(c1,fld("الخطوات",numIn(pre+"steps",0,"",5))); add(c2,fld("النوم (ساعات)",si),sl,btn("big ink","إضافة فترة نوم",function(){ openSleep(push(sl)); })); add(c3,el("h3",null,"الأكل"),fd,btn("big ink","إضافة وجبة",function(){ openMeal(push(fd)); }));
-      var cp=copyBtn("big ink","نسخ تقرير اليوم",function(){ return eodText(ds,d.getDay()); }); cp.style.marginTop="14px"; add(b,c1,c2,c3,cp); }); }
+      var cp=copyBtn("big ink","نسخ التقرير",function(){ return eodText(ds,d.getDay()); }); cp.style.marginTop="14px"; add(b,c1,c2,c3,cp); }); }
   // ---- home ----
   var TAB="home", WK=0;
   function mins(p){ return p.test?20:p.fb===3?35:p.fb?25:15; }
