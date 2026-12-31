@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="app-version" content="20261230172000">
+<meta name="app-version" content="20261231170000">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
@@ -38,6 +38,9 @@ body{margin:0;background:var(--bg);color:var(--ink);padding-bottom:110px;
 h1{font-size:1.25rem;font-weight:600;margin:4px 0 2px;text-align:center;letter-spacing:.2px}
 .sub{color:var(--muted);margin:0 0 20px;font-size:.82rem;text-align:center}
 
+.todayBar{margin:10px 0 16px;padding:12px 16px;border-radius:14px;text-align:center;font-size:1.1rem;font-weight:700;background:var(--card);color:var(--ink)}
+.todayBar.train{background:var(--accent);color:var(--card)}
+.todayBar small{display:block;font-size:.82rem;font-weight:400;opacity:.85}
 .day{background:var(--card);border-radius:16px;margin-bottom:12px;overflow:hidden;scroll-margin-top:96px}
 .day.today{box-shadow:inset -3px 0 0 var(--accent)}
 .head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:14px 18px 6px;cursor:pointer;user-select:none}
@@ -288,7 +291,7 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
 <div id="sbStrip"></div>
 <div class="wrap">
   <h1>Training Plan</h1>
-  <p class="sub">اضغط اسم التمرين لفتح الفيديو، ثم سجّل كل مجموعة.</p>
+  <div class="todayBar" id="todayBar" role="status"></div>
 
   <div id="days"></div>
 
@@ -853,8 +856,6 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
 
     b.addEventListener("click",function(){ copy(report(ds,dow,p),ok); });
 
-    // on the laptop (wide screen), today's card opens by default
-    try{ if(isT&&WOFF===0&&window.matchMedia&&window.matchMedia("(min-width:1100px)").matches){ card.classList.remove("collapsed"); sess.classList.remove("rcol"); setTimeout(function(){ card.scrollIntoView({block:"start"}); if(typeof growAll==="function") growAll(); },300); } }catch(e){}
     try{ if(sessionStorage.getItem("ui:open")===card.id){ sessionStorage.removeItem("ui:open"); card.classList.remove("collapsed"); sess.classList.remove("rcol"); } }catch(e){}
     root.appendChild(card);
   });
@@ -1543,11 +1544,6 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
   }
   document.getElementById("qkGo").addEventListener("click",qkOpen);
   (function(){ var q=""; try{ q=sessionStorage.getItem("ui:qk")||""; sessionStorage.removeItem("ui:qk"); }catch(e){} if(q) setTimeout(qkOpen,400); })();
-  // on the phone, open the quick-log sheet once each time the app is opened
-  (function(){ var g=document.getElementById("qkGo"), seen="";
-    try{ seen=sessionStorage.getItem("ui:qkAuto")||""; sessionStorage.setItem("ui:qkAuto","1"); }catch(e){}
-    if(!seen&&g&&getComputedStyle(g).display!=="none") setTimeout(qkOpen,500); })();
-
   // Floating "end of day" button: 00:00-04:00 counts as the previous day
   function goEod(ds){
     var box=document.getElementById("eod-"+ds); if(!box) return false;
@@ -1567,8 +1563,17 @@ button.link{background:transparent;color:var(--muted);height:auto;padding:8px}
   (function(){ var g=""; try{ g=sessionStorage.getItem("ui:goeod")||""; sessionStorage.removeItem("ui:goeod"); }catch(e){}
     if(g) setTimeout(function(){goEod(g);},500); })();
 
-  var cur=document.getElementById("day-"+tdow);
-  if(cur&&tdow!==0&&WOFF===0) setTimeout(function(){cur.scrollIntoView({behavior:"smooth",block:"start"});},300);
+  // Home view: every card starts closed, and this bar says whether today has a workout
+  (function(){ var b=document.getElementById("todayBar"), p=planAt(TODAY,tdow), tr=p.kind==="train", w=p.walkOnly||p.kind==="rest";
+    b.classList.toggle("train",tr);
+    b.textContent=DAY_AR[tdow]+": "+(tr?"اليوم تمرين":w?"لا تمرين اليوم":"اليوم مشي");
+    var sm=el("small"); var bd=el("bdi",null,p.name); if(tr) sm.appendChild(bd); else sm.textContent="مشي فقط"; b.appendChild(sm); })();
+  // App left open overnight: refresh when the date changes (never while the workout clock runs)
+  document.addEventListener("visibilitychange",function(){
+    if(document.visibilityState!=="visible"||iso(new Date())===TODAY) return;
+    var o=swState(); if(o&&o.run) return;
+    location.reload();
+  });
 })();
 </script>
 </body>
