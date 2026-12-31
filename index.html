@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="app-version" content="20261231190000">
+<meta name="app-version" content="20261231193000">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
@@ -783,16 +783,23 @@ pre{white-space:pre-wrap;direction:ltr;text-align:left;font:400 .88rem/1.6 Plex,
     if(tr){ add(r,el("h2","sec","تمارين اليوم")); its.forEach(function(it){ var id=it[0],b=btn("row",null,function(){ howTo(id); }),s=el("span","sw"),t=el("span","tx"),pl=platesOf(id,TODAY); s.style.background=col(id); s.style.setProperty("--fb",col(id)); add(s,figBox(id)); s.firstChild.style.height="100%"; var nm=el("b"); add(nm,el("bdi",null,EX[id].n)); add(t,nm,el("small",null,range(id,it))); add(b,s,t,pl?el("span","kg",kgOf(pl)+" كغ"):null); add(r,b); }); }
   }
   // ---- progress: read from the saved reports ----
+  // exercise name in an old report -> id (old names included); walks and warm-up videos are skipped
+  var OLD_N={"Tempo Squat":"tempoSquat","Bodyweight Squat":"tempoSquat","Dumbbell Row":"dbRow","Split Squat":"splitSquat"};
+  function exId(n){ if(OLD_N[n]) return OLD_N[n]; for(var k in EX) if(EX[k].n===n&&!/^walk|Vid$|warmup|Search$/.test(k)) return k; return null; }
   function history(){ var H={},B=[],W=[]; memDates().reverse().forEach(function(ds){ load("mem:"+ds).split("\n").forEach(function(l){ var m=l.match(/^([A-Za-z][^:]*?)(?: [\d.]+ kg)?: (.+)$/); if(!m) return; var f=parseFloat(m[2]); if(m[1]==="Belly"){ B.push([ds,f]); return; } if(m[1]==="Weight"){ W.push([ds,f]); return; }
-      for(var id in X) if(EX[id].n===m[1]){ var v=(m[2].split("|")[0].replace(/\(.*\)/,"").match(/\d+/g)||[]).map(Number); if(v.length) (H[id]=H[id]||[]).push([ds,Math.max.apply(null,v),(l.match(/ ([\d.]+) kg:/)||[])[1]]); } }); }); return {H:H,B:B,W:W}; }
+      var id=exId(m[1]); if(id){ var v=(m[2].split("|")[0].replace(/\(.*\)/,"").match(/\d+/g)||[]).map(Number); if(v.length) (H[id]=H[id]||[]).push([ds,Math.max.apply(null,v),(l.match(/ ([\d.]+) kg:/)||[])[1],/ sec/.test(l)]); } }); }); return {H:H,B:B,W:W}; }
   function lineCard(t,a,u,c){ var d=el("div","card"); add(d,el("h3",null,t)); if(a.length<2){ add(d,el("p",null,a.length?a[0][1]+" "+u+". يظهر الخط بعد قياسين.":"سجّل قياس الأحد من شاشة اليوم.")); return d; }
     a=a.slice(-12); var v=a.map(function(x){return x[1];}),mn=Math.min.apply(null,v),mx=Math.max.apply(null,v),k=mx-mn||1,P=v.map(function(y,i){ return (12+i*276/(v.length-1)).toFixed(1)+" "+(12+(mx-y)/k*76).toFixed(1); });
     var df=Math.round((v[v.length-1]-v[0])*10)/10; add(d,el("p",null,"الآن "+v[v.length-1]+" "+u+(df?"، "+(df<0?"نزل ":"زاد ")+Math.abs(df)+" منذ "+dt(a[0][0]).getDate()+"/"+(dt(a[0][0]).getMonth()+1):"، ثابت")));
     var s=el("div"); s.style.direction="ltr"; s.innerHTML='<svg class="line" viewBox="0 0 300 100" role="img"><path d="M'+P.join(" L")+'" fill="none" stroke="var('+c+')" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'+P.map(function(q){ q=q.split(" "); return '<circle cx="'+q[0]+'" cy="'+q[1]+'" r="6" fill="var('+c+')"/>'; }).join("")+'</svg>'; add(d,s); return d; }
   function progress(r){ var h=history(),n=0,s=new Date(today); s.setDate(today.getDate()-tdow); for(var i=0;i<=tdow;i++){ var d=new Date(s); d.setDate(s.getDate()+i); if(plan(iso(d)).kind==="train"&&isDone(iso(d))) n++; }
     var t=el("h1",null,"تقدّمي"); t.style.margin="0 4px 14px"; add(r,t); var c=el("section","hero"); c.style.background="var(--vio)"; add(c,el("h1",null,n===0?"لم تتمرن هذا الأسبوع بعد":n===1?"تمرين واحد هذا الأسبوع":n===2?"تمرينان هذا الأسبوع":n+" تمارين هذا الأسبوع"),el("p",null,n>=3?"اكتمل الأسبوع":n===2?"بلغت الحد الأدنى، والهدف 3":"الهدف 3، ولا أقل من 2")); c.firstChild.style.fontSize="1.6rem"; add(r,c,lineCard("الخصر",h.B,"سم","--pnk"),lineCard("الوزن",h.W,"كغ","--sea"),el("h2","sec","أعلى عدد في كل تمرين"));
-    var any=0; Object.keys(X).forEach(function(id){ var a=h.H[id]; if(!a) return; any=1; a=a.slice(-12); var mx=Math.max.apply(null,a.map(function(x){return x[1];})),L=a[a.length-1],k=el("div","card"),u=id==="plank"?" ثانية":" تكرارًا"; k.style.setProperty("--c",col(id)); var hh=el("h3"); add(hh,el("bdi",null,EX[id].n)); add(k,hh,el("p",null,"آخر مرة "+L[1]+u+(L[2]?" بـ "+L[2]+" كغ":"")+"، والأفضل "+mx)); var g=el("div","pro"); g.style.direction="ltr"; a.forEach(function(x){ var e=el("i"); e.style.height=Math.max(8,x[1]/mx*100)+"%"; add(g,e); }); add(k,g); add(r,k); });
-    if(!any) add(r,el("p","lbl","تظهر هنا نتائجك بعد أول تمرين.")); }
+    var any=0; Object.keys(X).concat(Object.keys(h.H).filter(function(k){return !X[k];})).forEach(function(id){ var a=h.H[id]; if(!a) return; any=1; a=a.slice(-12); var mx=Math.max.apply(null,a.map(function(x){return x[1];})),L=a[a.length-1],k=el("div","card"),u=L[3]?" ثانية":" تكرارًا"; k.style.setProperty("--c",col(id)); var hh=el("h3"); add(hh,el("bdi",null,EX[id].n)); add(k,hh,el("p",null,"آخر مرة "+L[1]+u+(L[2]?" بـ "+L[2]+" كغ":"")+"، والأفضل "+mx)); var g=el("div","pro"); g.style.direction="ltr"; a.forEach(function(x){ var e=el("i"); e.style.height=Math.max(8,x[1]/mx*100)+"%"; add(g,e); }); add(k,g); add(r,k); });
+    if(!any) add(r,el("p","lbl","تظهر هنا نتائجك بعد أول تمرين."));
+    add(r,el("h2","sec","تمارينك السابقة")); var past=memDates().filter(function(ds){ return load("mem:"+ds).split("\n").some(function(l){ var m=l.match(/^([A-Za-z][^:]*?)(?: [\d.]+ kg)?: .*\d/); return m&&exId(m[1]); }); });
+    if(!past.length) add(r,el("p","lbl","لا تمارين محفوظة على هذا الجهاز. إن كنت تسجّل على جهاز آخر فانقلها من (المزيد) ثم (نسخة احتياطية)."));
+    past.forEach(function(ds){ var d=dt(ds),tx=load("mem:"+ds),b=btn("row",null,function(){ sheet(DAY_AR[d.getDay()]+" "+d.getDate()+"/"+(d.getMonth()+1),function(q){ var c=el("div","card"); add(c,el("pre",null,tx)); add(q,c,copyBtn("big ink","نسخ",function(){return tx;})); }); }),s=el("span","tx"),n=el("small"); add(n,el("bdi",null,(tx.split("\n")[0].split(" — ")[1]||"")));
+      add(s,el("b",null,DAY_AR[d.getDay()]+" "+d.getDate()+"/"+(d.getMonth()+1)),n); b.style.padding="12px 18px"; add(b,s); add(r,b); }); }
   // ---- more ----
   function more(r){ var t=el("h1",null,"المزيد"); t.style.margin="0 4px 14px"; add(r,t);
     function row(a,b,fn){ var x=btn("row",null,fn),s=el("span","tx"); add(s,el("b",null,a),el("small",null,b)); add(x,s); x.style.padding="14px 18px"; add(r,x); }
