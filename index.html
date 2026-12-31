@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="app-version" content="20261231230000">
+<meta name="app-version" content="20270101013000">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
@@ -128,6 +128,8 @@ pre{white-space:pre-wrap;direction:ltr;text-align:left;font:400 .88rem/1.6 Plex,
 .line{width:100%;height:110px;margin-top:8px;overflow:visible}
 @media(min-width:900px){.ov,.mealOv{align-items:center}.sh,.mealBox{border-radius:30px}}
 .sh .chips button{background:var(--field)}.sh .hlp{margin-top:6px}
+.stats{display:flex;gap:8px;margin-top:12px}.stats>div{flex:1 1 0;min-width:0;background:var(--field);border-radius:16px;padding:10px 6px;text-align:center}.stats b{display:block;font:800 1.12rem/1.5 Alex,Plex,sans-serif}.stats small{display:block;color:var(--mut);font-size:.78rem;line-height:1.5}
+#app.prog>.meas{grid-column:auto}
 .trytag{flex:none;text-align:center;font-weight:600;margin-top:8px;opacity:.9}
 .keys{display:none}
 /* laptop: side menu, two columns at home, figure beside the controls in the player */
@@ -142,7 +144,7 @@ pre{white-space:pre-wrap;direction:ltr;text-align:left;font:400 .88rem/1.6 Plex,
   .cols .wnav{margin-top:0}
   .hero{padding:32px 32px 30px}.hero h1{font-size:3rem}.hero p{font-size:1.15rem}.hero .fig{height:min(38vh,320px)}
   .wd i{height:104px}.wd{font-size:.85rem}.wd b{width:28px;height:44px}.wd.tr b{width:42px;height:98px}.week:before{top:60px}
-  #app.prog,#app.more{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;align-items:start}
+  #app.prog,#app.more{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px;align-items:start}
   #app.prog>h1,#app.prog>.hero,#app.prog>.sec,#app.prog>.lbl,#app.more>h1{grid-column:1/-1}
   #app.prog>.card,#app.prog>.row,#app.more>.row{margin:0}#app.prog>.sec{margin:16px 4px 0}
   #pl{padding:22px 40px 24px}#pl>*{max-width:1120px}
@@ -749,7 +751,7 @@ pre{white-space:pre-wrap;direction:ltr;text-align:left;font:400 .88rem/1.6 Plex,
   // ---- sheet ----
   var ov=$("ov"), sh=$("sh"), shLast=null;
   function sheet(title,fill){ sh.textContent=""; var h=el("div","shh"); add(h,el("h2",null,title),btn("","✕",closeSheet)); h.lastChild.setAttribute("aria-label","إغلاق"); add(sh,h); fill(sh); if(!ov.classList.contains("open")) shLast=document.activeElement; ov.classList.add("open"); sh.scrollTop=0; h.lastChild.focus({preventScroll:true}); }
-  function closeSheet(){ ov.classList.remove("open"); if(shLast&&shLast.isConnected) shLast.focus({preventScroll:true}); if(!PL) draw(); else if(!SB&&PL.S[PL.i].k==="fin") go(PL.i); }
+  function closeSheet(){ ov.classList.remove("open"); if(shLast&&shLast.isConnected) shLast.focus({preventScroll:true}); if(!PL){ snapAll(); draw(); } else if(!SB&&PL.S[PL.i].k==="fin") go(PL.i); }
   ov.addEventListener("click",function(e){ if(e.target===ov) closeSheet(); });
   function howTo(id){ sheet(EX[id].n,function(b){ var x=xi(id); var f=PO[id]?figBox(id,true):null; if(f){ f.style.cssText="height:190px;border-radius:24px;color:#fff;background:"+col(id)+";--fb:"+col(id); add(b,f); }
     if(x.how){ var l=el("ol","how"); x.how.forEach(function(t){ add(l,el("li",null,t)); }); add(b,l); } else add(b,el("p",null,EX[id].ar),el("p",null,(EX[id].tip||"").replace(/ ?\(الدائرة [A-Z]\)/g,"")));
@@ -835,10 +837,14 @@ pre{white-space:pre-wrap;direction:ltr;text-align:left;font:400 .88rem/1.6 Plex,
   function exId(n){ if(OLD_N[n]) return OLD_N[n]; for(var k in EX) if(EX[k].n===n&&!/^walk|Vid$|warmup|Search$/.test(k)) return k; return null; }
   function history(){ var H={},B=[],W=[]; memDates().reverse().forEach(function(ds){ load("mem:"+ds).split("\n").forEach(function(l){ var m=l.match(/^([A-Za-z][^:]*?)(?: [\d.]+ kg)?: (.+)$/); if(!m) return; var f=parseFloat(m[2]); if(m[1]==="Belly"){ B.push([ds,f]); return; } if(m[1]==="Weight"){ W.push([ds,f]); return; }
       var id=exId(m[1]); if(id){ var v=(m[2].split("|")[0].replace(/\(.*\)/,"").match(/\d+/g)||[]).map(Number); if(v.length) (H[id]=H[id]||[]).push([ds,Math.max.apply(null,v),(l.match(/ ([\d.]+) kg:/)||[])[1],/ sec/.test(l)]); } }); }); return {H:H,B:B,W:W}; }
-  function lineCard(t,a,u,c){ var d=el("div","card"); add(d,el("h3",null,t)); if(a.length<2){ add(d,el("p",null,a.length?a[0][1]+" "+u+". يظهر الخط بعد قياسين.":"سجّل قياس الأحد من شاشة اليوم.")); return d; }
-    a=a.slice(-12); var v=a.map(function(x){return x[1];}),mn=Math.min.apply(null,v),mx=Math.max.apply(null,v),k=mx-mn||1,P=v.map(function(y,i){ return (12+i*276/(v.length-1)).toFixed(1)+" "+(12+(mx-y)/k*76).toFixed(1); });
-    var df=Math.round((v[v.length-1]-v[0])*10)/10; add(d,el("p",null,"الآن "+v[v.length-1]+" "+u+(df?"، "+(df<0?"نزل ":"زاد ")+Math.abs(df)+" منذ "+dt(a[0][0]).getDate()+"/"+(dt(a[0][0]).getMonth()+1):"، ثابت")));
-    var s=el("div"); s.style.direction="ltr"; s.innerHTML='<svg class="line" viewBox="0 0 300 100" role="img"><path d="M'+P.join(" L")+'" fill="none" stroke="var('+c+')" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'+P.map(function(q){ q=q.split(" "); return '<circle cx="'+q[0]+'" cy="'+q[1]+'" r="6" fill="var('+c+')"/>'; }).join("")+'</svg>'; add(d,s); return d; }
+  function dm(ds){ var d=dt(ds); return d.getDate()+"/"+(d.getMonth()+1); }
+  // latest value, change since the first one, lowest ever (and its date), then the line
+  function lineCard(t,a,u,c){ var d=el("div","card meas"); add(d,el("h3",null,t)); a=a.filter(function(x){return x[1]>0;}); if(!a.length){ add(d,el("p",null,"لا قياس بعد. اضغط (أضف قياسًا).")); return d; }
+    var F=a[0],L=a[a.length-1],lo=a.reduce(function(m,x){ return x[1]<m[1]?x:m; }),df=Math.round((L[1]-F[1])*10)/10, g=el("div","stats");
+    function st(k,v,w){ var x=el("div"); add(x,el("small",null,k),el("b",null,v),el("small",null,w)); add(g,x); }
+    st("آخر قياس",L[1]+" "+u,"يوم "+dm(L[0])); st("منذ أول مرة",a.length<2?"-":!df?"ثابت":(df<0?"نزل ":"زاد ")+Math.abs(df),"كان "+F[1]+" يوم "+dm(F[0])); st("أقل رقم",lo[1]+" "+u,"يوم "+dm(lo[0])); add(d,g);
+    if(a.length<2) return d; a=a.slice(-16); var v=a.map(function(x){return x[1];}),mn=Math.min.apply(null,v),mx=Math.max.apply(null,v),k=mx-mn||1,P=v.map(function(y,i){ return [(12+i*276/(v.length-1)).toFixed(1),(12+(mx-y)/k*76).toFixed(1)]; });
+    var s=el("div"); s.style.direction="ltr"; s.innerHTML='<svg class="line" viewBox="0 0 300 100" role="img" aria-label="خط القياسات"><path d="M'+P.map(function(q){return q.join(" ");}).join(" L")+'" fill="none" stroke="var('+c+')" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'+P.map(function(q){ return '<circle cx="'+q[0]+'" cy="'+q[1]+'" r="5" fill="var('+c+')"/>'; }).join("")+'</svg>'; add(d,s); return d; }
   function progress(r){ var h=history(),n=0,s=new Date(today); s.setDate(today.getDate()-tdow); for(var i=0;i<=tdow;i++){ var d=new Date(s); d.setDate(s.getDate()+i); if(plan(iso(d)).kind==="train"&&isDone(iso(d))) n++; }
     var t=el("h1",null,"تقدّمي"); t.style.margin="0 4px 14px"; add(r,t); var c=el("section","hero"); c.style.background="var(--vio)"; add(c,el("h1",null,n===0?"لم تتمرن هذا الأسبوع بعد":n===1?"تمرين واحد هذا الأسبوع":n===2?"تمرينان هذا الأسبوع":n+" تمارين هذا الأسبوع"),el("p",null,n>=3?"اكتمل الأسبوع":n===2?"بلغت الحد الأدنى، والهدف 3":"الهدف 3، ولا أقل من 2")); c.firstChild.style.fontSize="1.6rem"; add(r,c,lineCard("الخصر",h.B,"سم","--pnk"),lineCard("الوزن",h.W,"كغ","--sea"),btn("big ink","أضف قياسًا",function(){ sheet("قياس جديد",function(q){ add(q,measCard(TODAY)); }); }),el("h2","sec","أعلى عدد في كل تمرين"));
     var any=0; Object.keys(X).concat(Object.keys(h.H).filter(function(k){return !X[k];})).forEach(function(id){ var a=h.H[id]; if(!a) return; any=1; a=a.slice(-12); var mx=Math.max.apply(null,a.map(function(x){return x[1];})),L=a[a.length-1],k=el("div","card"),u=L[3]?" ثانية":" تكرارًا"; k.style.setProperty("--c",col(id)); var hh=el("h3"); add(hh,el("bdi",null,EX[id].n)); add(k,hh,el("p",null,"آخر مرة "+L[1]+u+(L[2]?" بـ "+L[2]+" كغ":"")+"، والأفضل "+mx)); var g=el("div","pro"); g.style.direction="ltr"; a.forEach(function(x){ var e=el("i"); e.style.height=Math.max(8,x[1]/mx*100)+"%"; add(g,e); }); add(k,g); add(r,k); });
