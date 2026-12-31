@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="app-version" content="20261231210000">
+<meta name="app-version" content="20261231213000">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
@@ -55,7 +55,7 @@ bdi,.en{direction:ltr;unicode-bidi:isolate}
 .wd.tr b{width:32px;height:78px;border-radius:12px}
 .wd.now{color:var(--ink)}.wd.now span{background:var(--ink);color:var(--bg);border-radius:9px;padding:0 5px}
 .wnav{display:flex;align-items:center;justify-content:space-between;margin:26px 4px 10px}
-.wnav h2{font-size:1.1rem}.wnav button{width:44px;height:44px;border-radius:14px;background:var(--card);font:800 1.1rem Alex,Plex,sans-serif}.wnav button:disabled{opacity:.3}
+.wnav h2{font-size:1.1rem}.wnav button{width:44px;height:44px;border-radius:14px;background:var(--card);font:800 1.1rem Alex,Plex,sans-serif}.wnav button{direction:ltr;unicode-bidi:bidi-override;font-size:1.6rem;line-height:1}.wnav button:disabled{opacity:.3}
 .row{display:flex;align-items:center;gap:12px;width:100%;text-align:start;background:var(--card);border-radius:20px;padding:10px 12px;margin-bottom:8px}
 .row .sw{flex:none;width:62px;height:54px;border-radius:15px;color:#fff;overflow:hidden}
 .row .tx{flex:1;min-width:0}.row .tx b{display:block;font:700 1rem/1.35 Alex,Plex,sans-serif}.row .tx small{color:var(--mut);font-size:.85rem}
@@ -611,7 +611,7 @@ pre{white-space:pre-wrap;direction:ltr;text-align:left;font:400 .88rem/1.6 Plex,
       cancel.addEventListener("click",function(){ sleepOv.classList.remove("open"); });
       sleepOv.addEventListener("click",function(e){ if(e.target===sleepOv) sleepOv.classList.remove("open"); });
       done.addEventListener("click",function(){ var d=mins(); if(!d) return;
-        var line=timeAr(a.value)+" → "+timeAr(b.value)+" ("+Math.floor(d/60)+":"+pad(d%60)+")";
+        var line=timeAr(a.value)+" ← "+timeAr(b.value)+" ("+Math.floor(d/60)+":"+pad(d%60)+")";
         sleepOv.classList.remove("open"); if(sleepCb) sleepCb(line); });
     }
     document.getElementById("slFrom").dispatchEvent(new Event("input")); sleepOv.classList.add("open");
